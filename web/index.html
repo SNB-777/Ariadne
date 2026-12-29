@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ariadne · Settlement investigations</title>
+<link rel="stylesheet" href="app.css"><script defer src="app.js"></script><script defer src="ledger.js"></script><script defer src="flow.js"></script><script defer src="recon.js"></script></head>
+<body>
+<header><div class="wrap bar">
+<svg viewBox="0 0 40 40" width="36" fill="none" stroke="#65e2be" stroke-width="2.6" stroke-linejoin="round"><path d="M3 33 19 4 36 33 11 33 20 18 24 26H6"/></svg><strong>Ariadne</strong><span class="sep">/</span><span>Investigations</span>
+<span id="mode"></span><span class="spacer"></span><button id="commands">Commands</button><button id="sample">Sample batch</button><button id="recon">Razorpay JSON</button><button class="mint" id="import">↑ &nbsp; Import CSV</button>
+<input type="file" accept=".csv" hidden id="upload"></div></header>
+<main class="wrap">
+<div class="bar title"><div><div class="label" id="source">LOCAL WORKSPACE</div><h1>Settlement review</h1></div><span class="spacer"></span><button id="download">↓ &nbsp; Evidence</button><button id="verify">✓ &nbsp; Verify batch</button></div>
+<div id="error" role="alert" hidden></div>
+<div id="main" hidden>
+<nav id="guide" hidden><b>EXPLORE</b><button>01 · Hidden refund gap</button><button>02 · Duplicate preview</button><button>03 · Shared UTR</button><button>04 · Late credit</button><button aria-label="Dismiss guide">×</button></nav><section id="metrics"></section>
+<section class="time bar"><button id="prev" title="Previous observation">‹</button><div><label class="label" for="clock">KNOWN BY · IST</label><b id="date"></b></div><div class="track"><div id="ticks"></div><input id="clock" type="range" min="0" value="0"></div><button hidden id="arrive">Show arrival</button><button id="next" title="Next observation">›</button><button id="latest">Latest</button></section>
+<div id="preview" hidden></div>
+<div class="work">
+<aside>
+<div class="bar"><h2>Investigation queue</h2><span class="spacer"></span><button id="matrix">Matrix</button><b class="count" id="count"></b></div>
+<select id="filter" aria-label="Queue filter"></select>
+<input id="search" type="search" placeholder="Search settlement or reference" aria-label="Search records">
+<div id="list"></div></aside>
+<article id="case"></article>
+</div>
+<footer>Local processing · Amounts in INR · No money movement <button id="format">CSV format</button></footer>
+</div></main>
+<dialog><button id="close">Close</button><div id="message"></div></dialog>
+</body></html>

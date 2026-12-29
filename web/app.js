@@ -1,0 +1,157 @@
+const $=id=>document.getElementById(id)
+const fmt=new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR'})
+const money=n=>fmt.format(n/100)
+const date=s=>new Date(s).toLocaleString('en-IN',{timeZone:'Asia/Kolkata',day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',hour12:false})
+const esc=x=>String(x).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
+const names={negative_net:'Net outflow · manual review',fee_variance:'Fee variance',refund_variance:'Refund variance',reused_reference:'Shared reference',amount_mismatch:'Amount mismatch',awaiting_bank_evidence:'Awaiting bank evidence',missing_gateway_evidence:'Missing gateway records',conflicting_fee_totals:'Conflicting fee totals',conflicting_refund_totals:'Conflicting refund totals'}
+const status=r=>r.issues.map(k=>names[k]).join(' · ')||'Matched'
+let state, request, source, selected, sequence=0, priorFilter
+function modal(title,body){
+ $('message').innerHTML='<h2>'+title+'</h2>'+body
+ $('close').parentElement.showModal()
+}
+$('close').onclick=()=>$('close').parentElement.close()
+function fail(e){$('error').textContent=e.message;$('error').hidden=false}
+async function post(url,body){
+ const res=await fetch('/'+url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})
+ const data=await res.json()
+ if(!res.ok)throw Error(typeof data.detail==='string'?data.detail:'Invalid request. Check the CSV format and size.')
+ return data
+}
+async function run(options,label=source,reset=false,isSample=false){
+ const seq=++sequence
+ $('error').hidden=true
+ try{
+  const data=await post('investigate',options)
+  if(seq!==sequence)return
+  state=data;request=options;source=label
+  if(reset){sampleMode=isSample;selected=isSample?sampleIds[0]:null;$('search').value='';$('list').scrollTop=0}
+  $('main').hidden=false
+  $('source').textContent=label+'  /  '+data.records+' RECORDS'
+  const s=data.summary
+  const metric=(label,value,note,cls='')=>'<div class="metric"><span class="label">'+label+'</span><strong class="'+cls+'">'+value+'</strong><small>'+note+'</small></div>'
+  $('metrics').innerHTML=metric('SETTLEMENTS',s.total,'Visible at this cutoff')+
+    metric('MATCH RATE',s.total?(100*s.matched/s.total).toFixed(1)+'%':'—',s.matched+' matched','good')+
+    metric('NEED REVIEW',s.total-s.matched,Object.keys(s.exceptions).length+' exception categories','warn')+
+    metric('ABSOLUTE BANK GAPS',money(s.absolute_gap),'Includes missing credits · not loss')
+  const times=data.timeline
+  $('clock').max=times.length-1
+  $('clock').value=options.cutoff?times.indexOf(options.cutoff):times.length-1
+  showTime()
+  batchTools(reset)
+  const filter=reset?(s.total===s.matched?'all':'open'):options.exclude?'all':priorFilter||$('filter').value
+  priorFilter=null
+  $('filter').innerHTML=Object.entries({open:'Needs review',all:'All settlements',matched:'Matched',risk:'ML · unusual ratios',...Object.fromEntries(Object.keys(s.exceptions).map(k=>[k,names[k]+' ('+s.exceptions[k]+')']))}).map(([k,v])=>'<option value="'+k+'">'+v+'</option>').join('')
+  $('filter').value=filter
+  if(!$('filter').value)$('filter').value='all'
+  $('preview').hidden=!data.prior
+  renderList()
+  if(reset||options.exclude)$('list').scrollTop=0
+ }catch(e){if(seq===sequence)fail(e)}
+}
+function showTime(){
+ const i=Number($('clock').value)
+ $('date').textContent=date(state.timeline[i])
+ $('prev').disabled=i===0;$('next').disabled=$('latest').disabled=i===state.timeline.length-1
+}
+function move(i){
+ const a=state.timeline
+ if(i<0||i>=a.length)return
+ run({...request,cutoff:a[i],exclude:null})
+}
+$('prev').onclick=()=>move(Number($('clock').value)-1)
+$('next').onclick=()=>move(Number($('clock').value)+1)
+$('latest').onclick=()=>move(state.timeline.length-1)
+$('clock').oninput=showTime
+$('clock').onchange=e=>move(Number(e.target.value))
+function renderList(){
+ const filter=$('filter').value
+ const q=$('search').value.trim().toLowerCase()
+ const rows=state.rows.filter(r=>{
+  if(q&&![r.settlement,...r.evidence.flatMap(e=>[e.reference,e.row_id])].some(s=>s.toLowerCase().includes(q)))return false
+  switch(filter){
+   case 'all':return true
+   case 'matched':return !r.issues.length
+   case 'risk':return !!state.details[r.settlement].rank
+   case 'open':return r.issues.length
+   default:return r.issues.includes(filter)
+  }
+ }).sort((a,b)=>filter==='risk'?state.details[a.settlement].rank-state.details[b.settlement].rank:
+    Number(!!b.issues.length)-Number(!!a.issues.length)||Math.abs(b.gap)-Math.abs(a.gap))
+ if(filter!=='risk' && selected && (request.exclude || (sampleMode && sampleIds.includes(selected)))){
+  const pos=rows.findIndex(r=>r.settlement===selected)
+  if(pos>0)rows.unshift(...rows.splice(pos,1))
+ }
+ if(!rows.some(r=>r.settlement===selected))selected=rows[0]?.settlement
+ $('count').textContent=rows.length
+ $('list').innerHTML=rows.map((r,i)=>'<button data-index="'+i+'" class="item '+(r.settlement===selected?'active':'')+'"><span class="bar">'+esc(r.settlement)+'<span class="spacer"></span>'+(filter==='risk'?'#'+state.details[r.settlement].rank:r.gap?money(r.gap):r.issues.length?'₹0 · Review':'Balanced')+'</span><small>'+status(r)+'</small></button>').join('')||'<p class="note">No results. Try another filter.</p>'
+ $('list').querySelectorAll('button').forEach((b,i)=>b.onclick=()=>{selected=rows[i].settlement;renderList();if(innerWidth<851)$('case').scrollIntoView({block:'start'})})
+ const row=rows.find(r=>r.settlement===selected)
+ if(row){renderCase(row);wireEvidence(row);wireFlow()}
+ else $('case').innerHTML='<h2>No settlements in this view</h2><p>Change the cutoff, search or filter.</p>'
+}
+$('filter').onchange=$('search').oninput=()=>{$('list').scrollTop=0;renderList()}
+function renderCase(r){
+ const d=state.details[r.settlement], t=d.totals
+ const variance=['refund','fee'].filter(k=>r.issues.includes(k+'_variance')).map(k=>{
+  const delta=t[k+'_due']-(t[k]||0)
+  return '<strong class="varianceLabel">'+money(Math.abs(delta))+(delta>0?' below ':' above ')+k+' target</strong>'
+ }).join('')
+ $('case').innerHTML='<div class="bar"><h2>'+esc(selected)+'</h2><span class="tag '+(r.issues.length?'warn':'good')+'">'+status(r)+'</span>'+variance+'<span class="spacer"></span><small>'+r.evidence.length+' records</small></div>'+
+ flowPanel(r,t)+bridge(r,t)+graph(r)+
+ '<h3>Rule findings</h3><div class="note">'+d.notes.map(x=>'<p>'+x+'</p>').join('')+
+ (!request.exclude?d.candidates.map((id,i)=>'<button class="primary candidate" data-i="'+i+'">Preview excluding '+esc(id)+' →</button>').join(' '):'')+'</div>'+
+ (d.rank?'<small>Isolation Forest · #'+d.rank+' by unusual fee and refund ratios. Ranking only, no effect on closure.</small>':'')+
+ (typeof offlinePost==='function'?'':'<label class="assist"><input type="checkbox" id="assist"> Ask Gemini to choose checks · sends question text only. Omit private details.</label>')+
+ '<form id="ask"><input required maxlength="240" placeholder="Ask about the gap, linked entries, fees or timing…" aria-label="Question about this settlement"><button>Ask ↗</button></form><div id="answer" aria-live="polite"></div>'+
+ '<div class="bar details"><h3>Source records</h3><span class="spacer"></span><small>Times in IST</small></div>'+
+ '<div class="scroll"><table><thead><tr><th>Event / Row</th><th>Reference</th><th>Occurred</th><th>Observed</th><th>Amount</th></tr></thead><tbody>'+
+ r.evidence.map(e=>'<tr class="'+(e.also_linked.length?'highlight':'')+'"><td>'+e.kind.replace('_due',' target')+'<br><small>'+esc(e.row_id)+'</small></td><td>'+esc(e.reference)+(e.also_linked.length?'<br><small>Also '+esc(e.also_linked.join(', '))+'</small>':'')+'</td><td>'+date(e.occurred)+'</td><td>'+date(e.observed)+'</td><td>'+money(e.paise)+'</td></tr>').join('')+'</tbody></table></div>'
+ document.querySelectorAll('.candidate').forEach((b,i)=>b.onclick=()=>{priorFilter=$('filter').value;run({...request,exclude:d.candidates[i]})})
+ $('ask').onsubmit=async event=>{
+   event.preventDefault()
+   const answer=$('answer')
+   answer.className='note'
+   answer.textContent='Checking the selected evidence…'
+   try{
+    const res=await post('ask',{question:event.target.querySelector('input').value,assisted:!!$('assist')?.checked})
+    if(answer!==$('answer'))return
+    const actions={
+     gap:()=> 'Payments '+money(t.payment||0)+(t.adjustment_credit?' + adjustment '+money(t.adjustment_credit):'')+(t.adjustment_debit?' - adjustment '+money(t.adjustment_debit):'')+(t.transfer?' - transfers '+money(t.transfer):'')+' − fees '+money(t.fee||0)+' − tax '+money(t.tax||0)+' − refunds '+money(t.refund||0)+' = '+money(r.expected)+'. '+(t.bank===undefined?'No bank credit is linked.':'Bank credit '+money(r.credited)+'. Gap '+money(r.gap)+'.'),
+     linked:()=>r.evidence.filter(x=>x.also_linked.length).map(e=>e.row_id+' shares '+e.reference+' with '+e.also_linked.join(', ')).join('. ')||'No references shared with another row.',
+     timing:()=>r.evidence.filter(e=>Date.parse(e.observed)>Date.parse(e.occurred)).map(e=>e.row_id+' observed '+Math.round((Date.parse(e.observed)-Date.parse(e.occurred))/60000)+' min after occurrence.').join(' ')||'No observation delays in visible rows. Missing entries may still arrive.',
+     action:()=>d.notes.join(' '),
+     risk:()=> 'Fee and refund shares of gross payments are compared across the batch. '+(d.rank?'Anomaly rank '+d.rank+'. This is not a fraud probability.':'Not enough comparable data.'),
+     unknown:()=> 'Try “How does this add up?”, “Which references repeat?” or “What should I check next?”'
+    }
+    for(const k of ['fee','refund']) actions[k]=()=> 'Recorded '+k+': '+money(t[k]||0)+'. '+(t[k+'_due']===undefined?'No expected total supplied.':r.issues.includes('conflicting_'+k+'_totals')?'Conflicting expectations. Review required.':'Merchant total '+money(t[k+'_due'])+'. Difference '+money(t[k+'_due']-(t[k]||0))+'.')
+    const checks=res.checks||[res.tool]
+    highlight(i=>checks.some(k=>matches(r.evidence[i],k)))
+    answer.textContent=res.model+' · '+checks.map(k=>k+' / '+actions[k]()).join(' • ')
+   }catch(e){answer.textContent=e.message}
+ }
+}
+$('verify').onclick=async()=>{
+ try{
+ const result=await post('verify',{...request,rows:state.rows})
+ traceLog(result.verified?'Verification passed':'Verification failed')
+ modal(result.verified?'Recalculation passed':'Verification failed','<p>SQLite independently checks the settlement amounts, exception flags, row links and source evidence against this CSV. It does not certify the original source or the ML ranking.</p>')
+ }catch(e){fail(e)}
+}
+function save(name,data){
+ const url=URL.createObjectURL(new Blob([data],{type:'application/octet-stream'}))
+ const a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),5000)
+}
+$('download').onclick=()=>save('evidence.json',JSON.stringify({source,...state},null,2))
+$('format').onclick=()=>{modal('CSV format','<p>One merchant per file. Provide row_id, settlement, kind, reference, paise, occurred, observed. Timestamps need an offset. Each row ID must be unique.</p><p>Use payment, fee, tax, refund, transfer, adjustment_credit, adjustment_debit and bank. Optional fee_due and refund_due are single merchant totals per settlement. All amounts are unsigned integer paise.</p><p>Only import sanitized data. Uploaded records are processed locally in memory.</p><button id="template">Sample CSV</button>');$('template').onclick=async()=>save('example.csv',(await (await fetch('/example')).json()).data)}
+$('import').onclick=()=>$('upload').click()
+$('upload').onchange=async e=>{
+ const file=e.target.files[0];if(!file)return
+ e.target.value=''
+ if(file.size>2000000)return fail(Error('Maximum CSV size is 2 MB.'))
+ await run({data:await file.text()},file.name,true)
+}
+$('sample').onclick=async()=>{
+ try{await run(await (await fetch('/example')).json(),'SYNTHETIC SAMPLE',true,true)}catch(e){fail(e)}
+}
+window.addEventListener('DOMContentLoaded',()=>$('sample').click())
