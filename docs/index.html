@@ -169,6 +169,7 @@ header #commands{order:0}
 .title{gap:6px}
 .title>div{flex-basis:100%}
 }
+.prompts{display:flex;flex-wrap:wrap;gap:5px;margin-top:10px}.prompts button{font-size:12px;padding:5px 8px;color:#1e40af}
 </style></head>
 <body>
 <header><div class="wrap bar">
@@ -321,6 +322,7 @@ const date=s=>new Date(s).toLocaleString('en-IN',{timeZone:'Asia/Kolkata',day:'2
 const esc=x=>String(x).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const names={negative_net:'Net outflow · manual review',fee_variance:'Fee variance',refund_variance:'Refund variance',reused_reference:'Shared reference',amount_mismatch:'Amount mismatch',awaiting_bank_evidence:'Awaiting bank evidence',missing_gateway_evidence:'Missing gateway records',conflicting_fee_totals:'Conflicting fee totals',conflicting_refund_totals:'Conflicting refund totals'}
 const status=r=>r.issues.map(k=>names[k]).join(' · ')||'Matched'
+let hosted=false, aiReady=true, suggestions=[]
 let state, request, source, selected, sequence=0, priorFilter
 function modal(title,body){
  $('message').innerHTML='<h2>'+title+'</h2>'+body
@@ -413,12 +415,23 @@ function renderCase(r){
  '<h3>Rule findings</h3><div class="note">'+d.notes.map(x=>'<p>'+x+'</p>').join('')+
  (!request.exclude?d.candidates.map((id,i)=>'<button class="primary candidate" data-i="'+i+'">Preview excluding '+esc(id)+' →</button>').join(' '):'')+'</div>'+
  (d.rank?'<small>Isolation Forest · #'+d.rank+' by unusual fee and refund ratios. Ranking only, no effect on closure.</small>':'')+
- (typeof offlinePost==='function'?'':'<label class="assist"><input type="checkbox" id="assist"> Ask Gemini to choose checks · sends question text only. Omit private details.</label>')+
+ (typeof offlinePost==='function'||!aiReady?'':'<label class="assist"><input type="checkbox" id="assist"> Ask Gemini to choose checks · sends question text only. Omit private details.</label>')+
  '<form id="ask"><input required maxlength="240" placeholder="Ask about the gap, linked entries, fees or timing…" aria-label="Question about this settlement"><button>Ask ↗</button></form><div id="answer" aria-live="polite"></div>'+
  '<div class="bar details"><h3>Source records</h3><span class="spacer"></span><small>Times in IST</small></div>'+
  '<div class="scroll"><table><thead><tr><th>Event / Row</th><th>Reference</th><th>Occurred</th><th>Observed</th><th>Amount</th></tr></thead><tbody>'+
  r.evidence.map(e=>'<tr class="'+(e.also_linked.length?'highlight':'')+'"><td>'+e.kind.replace('_due',' target')+'<br><small>'+esc(e.row_id)+'</small></td><td>'+esc(e.reference)+(e.also_linked.length?'<br><small>Also '+esc(e.also_linked.join(', '))+'</small>':'')+'</td><td>'+date(e.occurred)+'</td><td>'+date(e.observed)+'</td><td>'+money(e.paise)+'</td></tr>').join('')+'</tbody></table></div>'
  document.querySelectorAll('.candidate').forEach((b,i)=>b.onclick=()=>{priorFilter=$('filter').value;run({...request,exclude:d.candidates[i]})})
+ if(suggestions.length){
+  const block=document.createElement('div')
+  block.className='prompts'
+  for(const prompt of suggestions){
+   const button=document.createElement('button')
+   button.textContent=prompt
+   button.onclick=()=>{const q=$('ask').querySelector('input');q.value=prompt;q.focus()}
+   block.append(button)
+  }
+  $('ask').before(block)
+ }
  $('ask').onsubmit=async event=>{
    event.preventDefault()
    const answer=$('answer')
@@ -458,16 +471,28 @@ function save(name,data){
  const a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),5000)
 }
 $('download').onclick=()=>save('evidence.json',JSON.stringify({source,...state},null,2))
-$('format').onclick=()=>{modal('CSV format','<p>One merchant per file. Provide row_id, settlement, kind, reference, paise, occurred, observed. Timestamps need an offset. Each row ID must be unique.</p><p>Use payment, fee, tax, refund, transfer, adjustment_credit, adjustment_debit and bank. Optional fee_due and refund_due are single merchant totals per settlement. All amounts are unsigned integer paise.</p><p>Only import sanitized data. Uploaded records are processed locally in memory.</p><button id="template">Sample CSV</button>');$('template').onclick=async()=>save('example.csv',(({data:sampleCSV})).data)}
+$('format').onclick=()=>{modal('CSV format','<p>One merchant per file. Provide row_id, settlement, kind, reference, paise, occurred, observed. Timestamps need an offset. Each row ID must be unique.</p><p>Use payment, fee, tax, refund, transfer, adjustment_credit, adjustment_debit and bank. Optional fee_due and refund_due are single merchant totals per settlement. All amounts are unsigned integer paise.</p><p>Only import synthetic or anonymized data. '+(hosted?'The hosted Python server processes up to 2,000 rows in memory.':'The local app processes your file in memory.')+'</p><button id="template">Sample CSV</button>');$('template').onclick=async()=>save('example.csv',(({data:sampleCSV})).data)}
 $('import').onclick=()=>$('upload').click()
 $('upload').onchange=async e=>{
  const file=e.target.files[0];if(!file)return
  e.target.value=''
+ if(hosted&&!confirm('Send this CSV to the hosted service? Use synthetic or anonymized records only. Maximum 2,000 rows.'))return
  if(file.size>2000000)return fail(Error('Maximum CSV size is 2 MB.'))
  await run({data:await file.text()},file.name,true)
 }
 $('sample').onclick=async()=>{
- try{await run(({data:sampleCSV}),'SYNTHETIC SAMPLE',true,true)}catch(e){fail(e)}
+ try{
+  const config=({data:sampleCSV})
+  hosted=!!config.demo
+  aiReady=config.gemini!==false
+  suggestions=config.prompts||[]
+  if(hosted){
+   $('mode').textContent='Hosted · ML + SQL'+(aiReady?' + Gemini':'')
+   document.querySelector('footer').firstChild.textContent='Hosted processing · anonymized data only · no money movement '
+   $('source').title='Only use synthetic or anonymized data.'
+  }
+  await run({data:config.data},'SYNTHETIC SAMPLE',true,true)
+ }catch(e){fail(e)}
 }
 window.addEventListener('DOMContentLoaded',()=>$('sample').click())
 
@@ -735,6 +760,7 @@ $('recon').onclick=()=>{
    const file=$('rpFile').files[0],bank=$('bankFile').files[0]
    if(!file||file.size+(bank?.size||0)>2000000)throw Error('Choose files totaling at most 2 MB.')
    const data=reconCSV(JSON.parse(await file.text()),bank?await bank.text():'')
+   if(hosted&&!confirm('Send normalized records to the hosted service? Use synthetic or anonymized records only. Maximum 2,000 rows.'))return
    $('close').click()
    await run({data},'Razorpay recon · settlement time proxy'+(bank?' + bank CSV':' · no bank CSV'),true)
   }catch(e){$('rpError').textContent=e instanceof SyntaxError?'Invalid JSON.':e.message}

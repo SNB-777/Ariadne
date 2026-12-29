@@ -1,5 +1,9 @@
 import csv
 import io
+import os
+from threading import Lock
+from collections import deque
+from time import monotonic
 from pathlib import Path
 from fastapi import FastAPI, HTTPException
 from fastapi.staticfiles import StaticFiles
@@ -10,6 +14,22 @@ from verify import verify
 
 app = FastAPI(title="Ariadne")
 ROOT = Path(__file__).resolve().parent
+DEMO = os.getenv("ARIADNE_DEMO") == "1" or os.getenv("RENDER") == "true"
+SAMPLE = (ROOT/"example.csv").read_text()
+PROMPTS = (
+    "Which refund amount differs from the merchant target?",
+    "How does the bank gap relate to fees and refunds?",
+    "Which references repeat?",
+    "Which records arrived late?",
+    "What should I check next?",
+    "How unusual is this settlement?",
+)
+calls = deque()
+answer_lock = Lock()
+
+@app.get("/health")
+def health():
+    return {"status":"ok","hosted":DEMO,"gemini_configured":bool(os.getenv("GEMINI_API_KEY"))}
 
 class Request(BaseModel):
     data: str = Field(max_length=2_000_000)
@@ -21,6 +41,8 @@ class Check(Request):
 
 def parse(req):
     events = read_csv(io.StringIO(req.data.removeprefix("\ufeff")))
+    if DEMO and len(events)>2000:
+        raise ValueError("Hosted limit is 2,000 rows. Use the local edition for larger files.")
     if not 1<=len(events)<=10000:
         raise ValueError("Please supply 1–10,000 data rows")
     if len({e.row_id for e in events})!=len(events):
@@ -32,7 +54,8 @@ def parse(req):
 
 @app.get("/example")
 def example():
-    return {"data":(ROOT/"example.csv").read_text()}
+    return {"data":SAMPLE,"demo":DEMO,"prompts":PROMPTS if DEMO else [],
+            "gemini":bool(os.getenv("GEMINI_API_KEY"))}
 
 @app.post("/investigate")
 def investigate_csv(req:Request):
@@ -64,6 +87,15 @@ class Question(BaseModel):
 @app.post("/ask")
 def ask(req:Question):
     from questions import route, assisted_route
+    if DEMO and req.assisted and os.getenv("GEMINI_API_KEY"):
+        # Single worker. Refill only after the rolling time windows expire.
+        with answer_lock:
+            now = monotonic()
+            while calls and now-calls[0] >= 86400:
+                calls.popleft()
+            if len(calls) >= 50 or sum(now-t < 60 for t in calls) >= 4:
+                return {**route(req.question), "model":"Local search · demo Gemini limit reached"}
+            calls.append(now)
     if req.assisted:
         return assisted_route(req.question)
     return route(req.question)

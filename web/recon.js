@@ -45,6 +45,7 @@ $('recon').onclick=()=>{
    const file=$('rpFile').files[0],bank=$('bankFile').files[0]
    if(!file||file.size+(bank?.size||0)>2000000)throw Error('Choose files totaling at most 2 MB.')
    const data=reconCSV(JSON.parse(await file.text()),bank?await bank.text():'')
+   if(hosted&&!confirm('Send normalized records to the hosted service? Use synthetic or anonymized records only. Maximum 2,000 rows.'))return
    $('close').click()
    await run({data},'Razorpay recon · settlement time proxy'+(bank?' + bank CSV':' · no bank CSV'),true)
   }catch(e){$('rpError').textContent=e instanceof SyntaxError?'Invalid JSON.':e.message}

@@ -166,3 +166,4 @@ header #commands{order:0}
 .title{gap:6px}
 .title>div{flex-basis:100%}
 }
+.prompts{display:flex;flex-wrap:wrap;gap:5px;margin-top:10px}.prompts button{font-size:12px;padding:5px 8px;color:#1e40af}

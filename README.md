@@ -75,3 +75,9 @@ Run `python evaluate.py` to score a separate synthetic batch through the Python 
 | Ariadne review flags | 38 | 6 | 86.4% | 90.5% | 91.7% |
 
 The 14 additional detections were 8 refund and 6 fee differences where the bank agreed with the gateway. Six approved split allocations shared a bank reference and triggered review. Four short refunds omitted the merchant target, leaving no evidence of the expected amount. These are deliberate blind spots. The JSON output identifies every mistake. The sample mix is designed to test these cases and does not estimate merchant prevalence or real-world accuracy. The UI match rate measures the share left unflagged in the current batch.
+
+## Hosted Python demo
+
+[Deploy to Render](https://render.com/deploy?repo=https://github.com/SNB-777/Ariadne) uses the free web service in render.yaml. Enter GEMINI_API_KEY only in the private configuration prompt. Use an unbilled Gemini project. No key is bundled with the repository. Check /health for hosted mode and key configuration. An actual assisted question is needed to verify the API connection.
+
+The hosted edition accepts synthetic or anonymized inputs only. Up to 2,000 normalized rows are sent to the Python server for in-memory processing. For browser-only processing use the GitHub Pages edition. Hosted Gemini routing allows four requests per rolling minute and 50 per rolling day across the single server process. Counters reset on restart. These limits are not billing controls. If unavailable, questions fall back to local retrieval. Free hosting can take about a minute to wake.
