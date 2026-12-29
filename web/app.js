@@ -113,9 +113,12 @@ function renderCase(r){
    const answer=$('answer')
    answer.className='note'
    answer.textContent='Checking the selected evidence…'
+   const ticket=Symbol()
+   answer.ticket=ticket
    try{
-    const res=await post('ask',{question:event.target.querySelector('input').value,assisted:!!$('assist')?.checked})
-    if(answer!==$('answer'))return
+    const question=event.target.querySelector('input').value
+    const res=await post('ask',{question,assisted:!!$('assist')?.checked})
+    if(answer!==$('answer')||ticket!==answer.ticket)return
     const actions={
      gap:()=> 'Payments '+money(t.payment||0)+(t.adjustment_credit?' + adjustment '+money(t.adjustment_credit):'')+(t.adjustment_debit?' - adjustment '+money(t.adjustment_debit):'')+(t.transfer?' - transfers '+money(t.transfer):'')+' − fees '+money(t.fee||0)+' − tax '+money(t.tax||0)+' − refunds '+money(t.refund||0)+' = '+money(r.expected)+'. '+(t.bank===undefined?'No bank credit is linked.':'Bank credit '+money(r.credited)+'. Gap '+money(r.gap)+'.'),
      linked:()=>r.evidence.filter(x=>x.also_linked.length).map(e=>e.row_id+' shares '+e.reference+' with '+e.also_linked.join(', ')).join('. ')||'No references shared with another row.',
@@ -125,10 +128,11 @@ function renderCase(r){
      unknown:()=> 'Try “How does this add up?”, “Which references repeat?” or “What should I check next?”'
     }
     for(const k of ['fee','refund']) actions[k]=()=> 'Recorded '+k+': '+money(t[k]||0)+'. '+(t[k+'_due']===undefined?'No expected total supplied.':r.issues.includes('conflicting_'+k+'_totals')?'Conflicting expectations. Review required.':'Merchant total '+money(t[k+'_due'])+'. Difference '+money(t[k+'_due']-(t[k]||0))+'.')
-    const checks=res.checks||[res.tool]
+    const checks=relevantChecks(question,res.checks||[res.tool])
     highlight(i=>checks.some(k=>matches(r.evidence[i],k)))
-    answer.textContent=res.model+' · '+checks.map(k=>k+' / '+actions[k]()).join(' • ')
-   }catch(e){answer.textContent=e.message}
+    const labels={refund:'Refund comparison',fee:'Fee comparison',gap:'Bank reconciliation',risk:'Anomaly ranking',timing:'Observation delays',linked:'Linked references',action:'Next step',unknown:'Try another question'}
+    answer.innerHTML='<small>'+esc(res.model)+'</small>'+checks.map(k=>'<p><b>'+labels[k]+'</b><br>'+esc(actions[k]())+'</p>').join('')
+   }catch(e){if(answer.ticket===ticket)answer.textContent=e.message}
  }
 }
 $('verify').onclick=async()=>{

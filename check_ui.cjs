@@ -13,6 +13,10 @@ global.window={addEventListener(){}}
 global.innerWidth=1280
 eval(source+`
 ;(async()=>{
+ assert.deepEqual(relevantChecks('Which refund amount differs from the merchant target?', ['refund','gap','risk']),['refund'])
+ assert.deepEqual(relevantChecks('Refund and bank gap?', ['refund','gap','risk']),['refund','gap'])
+ assert.deepEqual(relevantChecks('How unusual is this refund?', ['risk','refund']),['risk','refund'])
+ assert.deepEqual(relevantChecks('Issue a refund', ['unknown']),['unknown'])
  const doc=require('./fixtures/razorpay-docs.json')
  const normalized=reconCSV(doc)
  const docReview=staticReport({data:normalized})

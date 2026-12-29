@@ -101,6 +101,22 @@ function wireEvidence(r){
   tr.onmouseleave=()=>document.querySelectorAll('[data-kind]').forEach(b=>b.classList.remove('lit'))
  })
 }
+// Narrow a model's suggestions to named topics. Preserve its first choice
+// for implicit questions such as "Why does this look strange?".
+function relevantChecks(question, proposals){
+ const patterns={
+  refund:/\b(refunds?|refunded|returns?)\b/i,
+  fee:/\b(fees?|charges?|commission)\b/i,
+  gap:/\b(gaps?|bank|credits?|balance|net|arithmetic|add up)\b/i,
+  linked:/\b(links?|linked|shared|references?|duplicates?|utr|repeat\w*)\b/i,
+  timing:/\b(when|timing|late|delay\w*|arriv\w*)\b/i,
+  risk:/\b(risks?|anomal\w*|outliers?|rank\w*|unusual)\b/i,
+  action:/\b(next|resolve|recommend\w*|should i|what to do)\b/i
+ }
+ if(proposals[0]==='unknown')return ['unknown']
+ const named=proposals.filter(k=>patterns[k]?.test(question))
+ return named.length?named:proposals.slice(0,1)
+}
 function matches(e,k){
  if(k==='timing')return Date.parse(e.observed)>Date.parse(e.occurred)
  if(k==='linked')return e.also_linked.length>0

@@ -424,9 +424,12 @@ function renderCase(r){
    const answer=$('answer')
    answer.className='note'
    answer.textContent='Checking the selected evidence…'
+   const ticket=Symbol()
+   answer.ticket=ticket
    try{
-    const res=await post('ask',{question:event.target.querySelector('input').value,assisted:!!$('assist')?.checked})
-    if(answer!==$('answer'))return
+    const question=event.target.querySelector('input').value
+    const res=await post('ask',{question,assisted:!!$('assist')?.checked})
+    if(answer!==$('answer')||ticket!==answer.ticket)return
     const actions={
      gap:()=> 'Payments '+money(t.payment||0)+(t.adjustment_credit?' + adjustment '+money(t.adjustment_credit):'')+(t.adjustment_debit?' - adjustment '+money(t.adjustment_debit):'')+(t.transfer?' - transfers '+money(t.transfer):'')+' − fees '+money(t.fee||0)+' − tax '+money(t.tax||0)+' − refunds '+money(t.refund||0)+' = '+money(r.expected)+'. '+(t.bank===undefined?'No bank credit is linked.':'Bank credit '+money(r.credited)+'. Gap '+money(r.gap)+'.'),
      linked:()=>r.evidence.filter(x=>x.also_linked.length).map(e=>e.row_id+' shares '+e.reference+' with '+e.also_linked.join(', ')).join('. ')||'No references shared with another row.',
@@ -436,10 +439,11 @@ function renderCase(r){
      unknown:()=> 'Try “How does this add up?”, “Which references repeat?” or “What should I check next?”'
     }
     for(const k of ['fee','refund']) actions[k]=()=> 'Recorded '+k+': '+money(t[k]||0)+'. '+(t[k+'_due']===undefined?'No expected total supplied.':r.issues.includes('conflicting_'+k+'_totals')?'Conflicting expectations. Review required.':'Merchant total '+money(t[k+'_due'])+'. Difference '+money(t[k+'_due']-(t[k]||0))+'.')
-    const checks=res.checks||[res.tool]
+    const checks=relevantChecks(question,res.checks||[res.tool])
     highlight(i=>checks.some(k=>matches(r.evidence[i],k)))
-    answer.textContent=res.model+' · '+checks.map(k=>k+' / '+actions[k]()).join(' • ')
-   }catch(e){answer.textContent=e.message}
+    const labels={refund:'Refund comparison',fee:'Fee comparison',gap:'Bank reconciliation',risk:'Anomaly ranking',timing:'Observation delays',linked:'Linked references',action:'Next step',unknown:'Try another question'}
+    answer.innerHTML='<small>'+esc(res.model)+'</small>'+checks.map(k=>'<p><b>'+labels[k]+'</b><br>'+esc(actions[k]())+'</p>').join('')
+   }catch(e){if(answer.ticket===ticket)answer.textContent=e.message}
  }
 }
 $('verify').onclick=async()=>{
@@ -466,6 +470,7 @@ $('sample').onclick=async()=>{
  try{await run(({data:sampleCSV}),'SYNTHETIC SAMPLE',true,true)}catch(e){fail(e)}
 }
 window.addEventListener('DOMContentLoaded',()=>$('sample').click())
+
 const ledgerMode=typeof offlinePost==='function'?'Offline · rules':'Local · ML + SQL'
 let sampleMode=false, arrivals=[], historyLog=[], matrix=false
 const sampleIds=['SET-8121','SET-8131','SET-8155','SET-8149']
@@ -568,6 +573,22 @@ function wireEvidence(r){
   tr.onmouseenter=()=>document.querySelectorAll('[data-kind]').forEach(b=>b.classList.toggle('lit',b.dataset.kind===e.kind.replace('_due','')))
   tr.onmouseleave=()=>document.querySelectorAll('[data-kind]').forEach(b=>b.classList.remove('lit'))
  })
+}
+// Narrow a model's suggestions to named topics. Preserve its first choice
+// for implicit questions such as "Why does this look strange?".
+function relevantChecks(question, proposals){
+ const patterns={
+  refund:/\b(refunds?|refunded|returns?)\b/i,
+  fee:/\b(fees?|charges?|commission)\b/i,
+  gap:/\b(gaps?|bank|credits?|balance|net|arithmetic|add up)\b/i,
+  linked:/\b(links?|linked|shared|references?|duplicates?|utr|repeat\w*)\b/i,
+  timing:/\b(when|timing|late|delay\w*|arriv\w*)\b/i,
+  risk:/\b(risks?|anomal\w*|outliers?|rank\w*|unusual)\b/i,
+  action:/\b(next|resolve|recommend\w*|should i|what to do)\b/i
+ }
+ if(proposals[0]==='unknown')return ['unknown']
+ const named=proposals.filter(k=>patterns[k]?.test(question))
+ return named.length?named:proposals.slice(0,1)
 }
 function matches(e,k){
  if(k==='timing')return Date.parse(e.observed)>Date.parse(e.occurred)
