@@ -1,0 +1,47 @@
+{
+  "population": 120,
+  "budget": 10,
+  "absolute_bank_gap": {
+    "discrepancies": 10,
+    "zero_gap_discrepancies": 0,
+    "scenarios": {
+      "missing_bank": 5,
+      "duplicate": 4,
+      "over_credit": 1
+    },
+    "settlements": [
+      "EV-022",
+      "EV-114",
+      "EV-079",
+      "EV-026",
+      "EV-039",
+      "EV-105",
+      "EV-116",
+      "EV-045",
+      "EV-009",
+      "EV-033"
+    ]
+  },
+  "isolation_forest": {
+    "discrepancies": 7,
+    "zero_gap_discrepancies": 2,
+    "scenarios": {
+      "over_credit": 1,
+      "duplicate": 4,
+      "clean": 3,
+      "fee_high": 2
+    },
+    "settlements": [
+      "EV-047",
+      "EV-009",
+      "EV-039",
+      "EV-064",
+      "EV-116",
+      "EV-114",
+      "EV-109",
+      "EV-053",
+      "EV-083",
+      "EV-023"
+    ]
+  }
+}

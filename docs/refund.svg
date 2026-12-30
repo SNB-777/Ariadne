@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 268" width="1000" height="268" role="img" aria-labelledby="title desc">
+<title id="title">Ariadne settlement SET-8121</title>
+<desc id="desc">The gateway net and bank credit agree at 37,370.49 rupees. The recorded refund is 1,500 rupees against a 2,000 rupee target.</desc>
+<defs>
+ <linearGradient id="night" x2="1" y2=".45"><stop stop-color="#071932"/><stop offset="1" stop-color="#163970"/></linearGradient>
+ <linearGradient id="line"><stop stop-color="#5d95ff"/><stop offset="1" stop-color="#65eada"/></linearGradient>
+</defs>
+<rect width="1000" height="268" rx="18" fill="url(#night)"/>
+<g font-family="Segoe UI,Arial,sans-serif" fill="white">
+ <g font-size="14" font-weight="600" letter-spacing="2" fill="#a4caff">
+  <text x="40" y="40">SET-8121  /  SYNTHETIC SAMPLE</text><text x="960" y="40" text-anchor="end">INR</text>
+ </g>
+ <g font-size="18" fill="#c8dafa"><text x="40" y="90">Gateway net</text><text x="361" y="90">Bank credit</text><text x="702" y="90">Bank gap</text>
+ <text x="40" y="197">Merchant refund target</text><text x="361" y="197">Recorded refund</text><text x="702" y="197">Refund shortfall</text></g>
+ <g font-size="34" font-weight="600">
+  <text x="40" y="131">37,370.49</text><text x="361" y="131">37,370.49</text><text x="702" y="131" fill="#75f1d2">0.00</text>
+  <text x="40" y="238">2,000.00</text><text x="361" y="238">1,500.00</text><text x="702" y="238" fill="#ffca72">500.00</text>
+ </g>
+ <path d="M40 157H960" stroke="#ffffff" stroke-opacity=".16"/>
+ <path d="M230 118h92m230 0h104M230 225h92m230 0h104" stroke="url(#line)" stroke-width="2" stroke-dasharray="4 5"/>
+ <path d="M311 111l11 7-11 7m334-14 11 7-11 7M311 218l11 7-11 7m334-14 11 7-11 7" fill="none" stroke="#95ccff" stroke-width="2"/>
+</g></svg>
