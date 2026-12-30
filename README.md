@@ -12,6 +12,10 @@ The hosted Python service may take a minute to wake up. The instant demo runs in
 
 ## Try it in a minute
 
+Choose **Start guided tour** on the opening screen. Follow the highlighted controls or use Next. The tour uses sample evidence and ends at the full-width case matrix. Reopen it from **Batch → Restart tour** while viewing the sample.
+
+For a self-guided review, try these steps.
+
 1. **Review refund** → select the amber refund comparison. The source table highlights the target and the recorded amount. The difference warrants review. It cannot establish what the customer received.
 2. **Overview** → inspect the amber squares. Of 528 records grouped into 80 settlements, 64 match and 16 need review. **Nine of the 16 have a zero bank gap.** Select any square to inspect its evidence.
 3. **Replay → Replay late credit → Show arrival.** A ₹41,172.76 gap disappears when the bank record becomes visible. No money moved during replay.

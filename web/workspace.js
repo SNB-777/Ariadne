@@ -13,7 +13,8 @@ function story(){
  [shared[0],'Two settlements.','One bank reference.','Two separate credits share a reference. Follow the evidence before deciding whether either belongs elsewhere.','Explore links','Reference check','First credit','Second credit','Shared reference',shared[0].credited,shared[1].credited]]
  const [r,h,h2,copy,cta,title,a,b,out,x,y]=stories[scene]
  const value=scene===2?esc(r.evidence.find(e=>e.kind==='bank').reference):money(scene===0?difference:Math.abs(r.gap))
- return `<section class="hero"><div><div class="label">Settlement investigations · Sample</div><h1>${h}<br><span>${h2}</span></h1><p>${copy}</p><div class="row"><button class="blue" id="inspect">${cta} &nbsp; →</button><button id="batchView">View batch ↗</button></div></div>
+ return `<section class="hero"><div><div class="label">Settlement investigations · Sample</div><h1>${h}<br><span>${h2}</span></h1><p>${copy}</p><div class="row"><button class="blue" id="inspect">${cta} &nbsp; →</button><button id="batchView">View batch ↗</button></div>
+ <button id="startTour"><svg viewBox="0 0 24 24" width="19" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path fill="currentColor" stroke="none" d="M10 7l7 5-7 5z"/></svg>Start guided tour <small>60 sec</small></button></div>
 <canvas id="silk" aria-hidden="true"></canvas>
  <section class="ledger3" aria-label="${title}">
  <div class="sheet"><div class="row between"><small>${title}</small><small>0${scene+1} / 03</small></div>
@@ -133,6 +134,7 @@ function go(next,scroll=true){
    selectCase(id)
    if(scene===1)await run({...request,exclude:state.details[id].candidates[0]})
   }
+  $('startTour').onclick=startTour
   $('batchView').onclick=()=>go('overview')
   document.querySelectorAll('[data-scene]').forEach(b=>b.onclick=()=>{
    scene=Number(b.dataset.scene)
@@ -147,6 +149,10 @@ function go(next,scroll=true){
  if(scroll)window.scrollTo?.(0,0)
 }
 function refreshPages(reset){
+ $('restartTour').hidden=!sampleMode
+ if(reset&&matrix)setMatrix(false)
+ if(tourIndex>=0)endTour()
+
  const {total,matched}=state.summary
  $('caseCount').textContent=total-matched
  $('caseCount').hidden=total===matched

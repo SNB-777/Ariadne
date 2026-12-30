@@ -85,7 +85,7 @@ function renderList(){
   }
  }).sort((a,b)=>filter==='risk'?state.details[a.settlement].rank-state.details[b.settlement].rank:
     Number(!!b.issues.length)-Number(!!a.issues.length)||Math.abs(b.gap)-Math.abs(a.gap))
- if(filter!=='risk' && selected && (request.exclude || (sampleMode && sampleIds.includes(selected)))){
+ if(!matrix && filter!=='risk' && selected && (request.exclude || (sampleMode && sampleIds.includes(selected)))){
   const pos=rows.findIndex(r=>r.settlement===selected)
   if(pos>0)rows.unshift(...rows.splice(pos,1))
  }
@@ -97,9 +97,17 @@ function renderList(){
   const value=filter==='risk'?'#'+state.details[r.settlement].rank:
     key?money(Math.abs(total[key+'_due']-(total[key]||0))):r.gap?money(r.gap):''
   const label=state.details[r.settlement].candidates.length?'Possible duplicate':status(r)
+  if(matrix){
+   const tone=!r.issues.length?'clear':r.gap?'gap':'flag'
+   const caption=filter==='risk'?'Anomaly rank':key?key+' variance':!r.issues.length?'Bank credit':'Bank gap'
+   const amount=value||money(!r.issues.length?r.credited:r.gap)
+   return `<button class="item ${tone} ${r.settlement===selected?'active':''}" data-index="${i}" aria-pressed="${r.settlement===selected}">
+    <span class="cardStatus">${label}</span><strong>${amount}</strong><small>${caption}</small>
+    <span class="cardMeta">${date(r.evidence[0].occurred)} IST <b aria-hidden="true">↗</b></span></button>`
+  }
   return `<button data-index="${i}" class="item ${r.settlement===selected?'active':''}" title="${esc(r.settlement)}"><span class="bar">${label}<span class="spacer"></span>${value}</span><small>${date(r.evidence[0].occurred)} IST</small></button>`
  }).join('')||'<p class="note">No results. Try another filter.</p>'
- $('list').querySelectorAll('button').forEach((b,i)=>b.onclick=()=>{selected=rows[i].settlement;renderList();if(innerWidth<851)$('case').scrollIntoView({block:'start'})})
+ $('list').querySelectorAll('button').forEach((b,i)=>b.onclick=()=>{selected=rows[i].settlement;renderList();if(matrix||innerWidth<851){$('case').focus({preventScroll:true});$('detailsPane').scrollIntoView({block:'start'})}})
  const row=rows.find(r=>r.settlement===selected)
  if(row){renderCase(row);wireEvidence(row);wireFlow()}
  else $('case').innerHTML='<h2>No settlements in this view</h2><p>Change the cutoff, search or filter.</p>'
@@ -157,7 +165,8 @@ function renderCase(r){
     highlight(i=>checks.some(k=>matches(r.evidence[i],k)))
     const labels={refund:'Refund comparison',fee:'Fee comparison',gap:'Bank reconciliation',risk:'Anomaly ranking',timing:'Observation delays',linked:'Linked references',action:'Next step',unknown:'Try another question'}
     answer.innerHTML='<small>'+esc(res.model)+'</small>'+checks.map(k=>'<p><b>'+labels[k]+'</b><br>'+esc(actions[k]())+'</p>').join('')
-   }catch(e){if(answer.ticket===ticket)answer.textContent=e.message}
+    tourAnswer(checks)
+   }catch(e){if(answer.ticket===ticket){answer.textContent=e.message;tourAnswer([])}}
  }
 }
 $('verify').onclick=async()=>{

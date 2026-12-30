@@ -4,7 +4,7 @@ const source=html.split('<script>')[1].split('</script>')[0]
 const elements=new Map()
 function node(id){
  if(!elements.has(id))elements.set(id,{value:'',hidden:false,
- querySelector:node,querySelectorAll:()=>[],insertAdjacentHTML(){},
+ classList:{toggle(){},add(){},remove(){}},querySelector:node,querySelectorAll:()=>[],insertAdjacentHTML(){},
  click(){return this.onclick()},showModal(){},scrollIntoView(){}})
  return elements.get(id)
 }
@@ -44,6 +44,22 @@ eval(source+`
  assert.equal(selected,'SET-8121')
  assert.match($('case').innerHTML,/500.00 below/)
  assert.equal(page,'story')
+ assert.match($('story').innerHTML,/Start guided tour/)
+ assert.equal($('restartTour').hidden,false)
+ assert.equal(tourSteps.length,6)
+ $('filter').value='reused_reference'
+ $('matrix').click()
+ assert.equal(matrix,true)
+ assert.equal($('count').textContent,5)
+ assert.equal($('list').innerHTML.match(/class="cardStatus"/g).length,5)
+ assert($('list').innerHTML.includes('37,450.00</strong><small>Bank gap'))
+ assert.equal($('list').innerHTML.match(/aria-pressed="true"/g).length,1)
+ $('filter').value='open'
+ $('matrix').click()
+ assert.equal(matrix,false)
+ assert.equal($('toMatrix').hidden,true)
+ selected=sampleIds[0]
+ renderList()
  assert.equal($('caseCount').textContent,16)
  assert.equal($('batchName').textContent,'Synthetic sample')
  assert.match($('batchSize').textContent,/528 records.*80 settlements/)
@@ -86,6 +102,7 @@ eval(source+`
  assert.match($('message').innerHTML,/passed/)
  await run({data:sampleCSV},'import.csv',true)
  assert.equal($('guide').hidden,true)
+ assert.equal($('restartTour').hidden,true)
  assert.equal(page,'overview')
  await run({data:normalized},'recon.csv',true)
  assert.equal($('batchName').textContent,'recon.csv')

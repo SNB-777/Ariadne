@@ -3,6 +3,7 @@ let sampleMode=false, arrivals=[], historyLog=[], matrix=false
 const sampleIds=['SET-8121','SET-8131','SET-8155','SET-8149']
 const traceLog=label=>historyLog.unshift(date(new Date())+' · '+label)
 function selectCase(id){
+ if(matrix)setMatrix(false)
  go('cases')
  $('search').value='';$('filter').value='all';selected=id
  renderList()
@@ -144,7 +145,7 @@ function shortcut(k){
  if(['j','k'].includes(k)){
   const buttons=[...document.querySelectorAll('.item')]
   const b=buttons[buttons.findIndex(x=>x.classList.contains('active'))+(k==='j'?1:-1)]
-  if(b){b.click();document.querySelector('.item.active')?.scrollIntoView({block:'nearest'})}
+  if(b){b.click();if(!matrix)document.querySelector('.item.active')?.scrollIntoView({block:'nearest'})}
  }
 }
 function anomalies(){
@@ -154,12 +155,29 @@ function anomalies(){
  document.querySelectorAll('[data-id]').forEach(b=>b.onclick=()=>{$('close').click();selectCase(b.dataset.id)})
 }
 document.addEventListener('keydown',e=>{
- if(!state||document.querySelector('dialog').open)return
+ if(!state||tourIndex>=0||document.querySelector('dialog').open)return
  if((e.ctrlKey||e.metaKey)&&e.key==='k'){e.preventDefault();return commands()}
  if(e.ctrlKey||e.metaKey||e.altKey||e.target.matches('input,select,textarea'))return
  if('/jk[]v?mla'.includes(e.key)){e.preventDefault();shortcut(e.key)}
 })
 $('commands').onclick=commands
-$('matrix').onclick=()=>{matrix=!matrix;$('list').classList.toggle('grid',matrix);$('matrix').textContent=matrix?'List':'Matrix'}
+function setMatrix(on){
+ matrix=on
+ $('cases').classList.toggle('wide',on)
+ $('list').classList.toggle('grid',on)
+ $('matrix').textContent=on?'List':'Matrix'
+ $('toMatrix').hidden=!on
+}
+$('matrix').onclick=()=>{
+ setMatrix(!matrix)
+ renderList()
+ $('list').scrollTop=0
+ $('cases').scrollIntoView({block:'start'})
+}
+$('toMatrix').onclick=()=>{
+ const active=$('list').querySelector('.active')
+ active?.focus({preventScroll:true})
+ active?.scrollIntoView({block:'center'})
+}
 $('mode').textContent=ledgerMode
 $('late').onclick=()=>launch(3)

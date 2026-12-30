@@ -1,18 +1,14 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Ariadne · Settlement investigations</title>
-<link rel="stylesheet" href="app.css"><script defer src="app.js"></script><script defer src="ledger.js"></script><script defer src="flow.js"></script><script defer src="recon.js"></script><script defer src="workspace.js"></script></head>
+<link rel="stylesheet" href="app.css"><script defer src="app.js"></script><script defer src="ledger.js"></script><script defer src="flow.js"></script><script defer src="recon.js"></script><script defer src="workspace.js"></script><script defer src="tour.js"></script></head>
 <body id="shell">
 <header><div class="mast">
   <button id="home" aria-label="Ariadne home">
     <svg viewBox="0 0 40 40" aria-hidden="true">
-      <defs>
-        <linearGradient id="fold" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#1447ef"/><stop offset="1" stop-color="#10286f"/></linearGradient>
-        <linearGradient id="ribbon" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#54ddf3"/><stop offset=".55" stop-color="#2684fd"/><stop offset="1" stop-color="#1545e8"/></linearGradient>
-      </defs>
-      <path fill="url(#fold)" d="M16 5q.7-1.5 2.6-1.5h4q1.5 0 2.3 1.6L39 35H28.8L16 5Z"/>
-      <path fill="url(#ribbon)" d="M1 35 15.9 5.5q1-2 3-2h4q1.3 0 2 1.6L11.5 35Z"/>
-      <path fill="#49cfee" d="M14.8 29.5 18 22.4h14.9l-5.5 7.1Z"/>
+      <defs><linearGradient id="threadInk" x2=".9" y2="1"><stop stop-color="#396efa"/><stop offset="1" stop-color="#1436ab"/></linearGradient></defs>
+      <path d="M35 21v-8q0-8-8-8H13q-8 0-8 8v14q0 8 8 8h14q8 0 8-7H17q-5 0-5-5v-6q0-5 5-5h6q5 0 5 5v3h-7" fill="none" stroke="url(#threadInk)" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="20" cy="20" r="3.4" fill="#00b8a2"/>
     </svg>Ariadne
   </button>
   <nav id="top" aria-label="Workspace">
@@ -32,6 +28,7 @@
         <hr>
         <button id="download"><svg class="icon export" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 15v5h16v-5M12 3v12m-5-5 5 5 5-5"/></svg> Export evidence</button>
         <button id="format"><svg class="icon format" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4zM4 9h16M4 14h16M10 9v11"/></svg> CSV format</button>
+        <button id="restartTour" hidden><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-9-9q9 0 9 9ZM10 8l6 4-6 4Z"/></svg>Restart tour</button>
         <button id="commands"><svg class="icon command" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 8H5a3 3 0 1 1 3-3v14a3 3 0 1 1-3-3h14a3 3 0 1 1-3 3V5a3 3 0 1 1 3 3Z"/></svg> Commands<kbd>Ctrl K</kbd></button>
       </div>
     </details>
@@ -60,10 +57,15 @@
 <select id="filter" aria-label="Queue filter"></select>
 <input id="search" type="search" placeholder="Search settlement or reference" aria-label="Search records">
 <div id="list"></div></aside>
-<article id="case"></article>
+<section id="detailsPane"><button id="toMatrix" hidden>↑ Back to matrix</button><article id="case" tabindex="-1"></article></section>
 </div>
 </div>
 <footer><span id="processing">Local processing · Amounts in INR · No money movement</span><span id="mode"></span></footer>
 </div></main>
+<section id="coach" hidden aria-label="Guided investigation">
+  <div class="bar"><b id="stepCount"></b><span class="spacer"></span><button id="skipTour">Skip tour</button></div>
+  <div aria-live="polite"><h2 id="tipTitle" tabindex="-1"></h2><p id="tipBody"></p></div>
+  <div class="bar"><button id="stepBack">Back</button><span class="spacer"></span><button id="stepNext" class="primary">Next →</button></div>
+</section>
 <dialog><button id="close">Close</button><div id="message"></div></dialog>
 </body></html>

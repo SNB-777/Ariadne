@@ -80,11 +80,6 @@ article{padding:18px;overflow-wrap:anywhere}
 #list{position:relative}
 .item{padding:10px 16px}
 #matrix{font-size:11px;padding:4px 6px}
-.grid{display:grid;grid-template-columns:repeat(3,1fr)}
-.grid .item{font-size:11px;padding:10px 3px;border-right:1px solid var(--line);overflow-wrap:anywhere;min-width:0}
-.grid .item .bar{display:block}
-.grid .spacer,.grid small{display:none}
-.grid .item:not(.active){background:#f6f7f9}
 .bridge{margin:14px 0;display:grid;grid-template-columns:1.65fr 1fr;gap:20px;border-block:1px solid var(--line);padding:12px 0;align-items:center}
 .step{width:100%;display:grid;grid-template-columns:86px 1fr minmax(104px,auto);text-align:left;gap:8px;align-items:center;padding:5px;border:0;color:#334155;font-weight:400}
 .step svg{width:100%;height:13px;fill:#64748b;background:#f6f7f9}
@@ -115,7 +110,6 @@ article{padding:18px;overflow-wrap:anywhere}
 .diff b{margin-left:8px}
 #preview{overflow-wrap:anywhere}
 #guide[hidden],#arrive[hidden]{display:none}
-#list.grid .item span:first-child{font-size:11px}
 #case svg circle[data-id],dialog svg circle[data-id]{cursor:pointer}
 @media(max-width:850px){.time .track{flex:0 0 100%!important}.time .track input{width:100%}}
 .trace{margin:14px 0 0;padding:12px 16px;background:linear-gradient(115deg,#0d1d38,#142f55);color:#f7fbff;border-radius:10px}
@@ -140,7 +134,7 @@ article>.bar{flex-wrap:wrap}
 .item{scroll-snap-align:start}
 @media(max-width:850px){
 .work{display:flex;flex-direction:column;align-items:stretch}
-.work article{order:-1;scroll-margin-top:140px}
+.work article{scroll-margin-top:14px}
 #list{max-height:300px}
 #metrics{grid-template-columns:1fr 1.25fr}
 }
@@ -372,4 +366,56 @@ header{
  #caseCount,#files .batch,#question .spark{display:none}
  #top button{font-size:11px}
  .fileMenu{right:-81px}
+}
+
+/* The matrix spans the workspace. A selected card opens its evidence below. */
+#detailsPane{min-width:0}
+#cases.wide{display:block}
+.wide aside{padding:18px;display:grid;grid-template-columns:minmax(220px,1fr) minmax(160px,250px) minmax(190px,300px);align-items:center;gap:14px}
+.wide aside input,.wide aside select{margin:0}
+#matrix{padding:6px 11px;font-size:13px;color:#194fbc}
+#list.grid{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,218px),1fr));gap:12px;max-height:58vh;margin:0;padding:4px;border-radius:0}
+#list.grid .item{display:flex;flex-direction:column;align-items:stretch;border:1px solid #d7e0ee;border-radius:12px;padding:15px 16px;gap:0;min-width:0;box-shadow:none}
+#list.grid .item:hover{border-color:#7a9ef3;background:#f4f8ff}
+#list.grid .active{background:#eef5ff;border-color:#245ee9;box-shadow:inset 0 0 0 1px #245ee9}
+.cardStatus{color:#924b08;display:flex;gap:8px;align-items:baseline;font-size:13px}
+.cardStatus:before{content:'';flex:none;width:8px;height:8px;background:#e89a21;border-radius:50%}
+.gap .cardStatus{color:#a3363a}.gap .cardStatus:before{background:#d34e58}
+.clear .cardStatus{color:#067661}.clear .cardStatus:before{background:#0caa88}
+.grid strong{font-size:clamp(19px,1.6vw,24px);letter-spacing:-.03em;color:#102442;margin-top:12px;line-height:1.3}
+.grid .item small{margin:1px 0 12px;text-transform:capitalize}
+.cardMeta{margin-top:auto;display:flex;align-items:center;justify-content:space-between;gap:5px;color:#53647f;font-weight:400;border-top:1px solid #dce6f0;padding-top:9px;font-size:12px}
+.cardMeta b{color:#2352c2;font-size:15px}
+#toMatrix{margin:15px 0;color:#194fbc}
+@media(max-width:850px){
+ #cases:not(.wide) #detailsPane{order:-1}
+ .wide aside{grid-template-columns:1fr 1fr;padding:12px;gap:8px}
+ .wide aside>.bar{grid-column:1/-1}
+}
+@media(max-width:540px){.wide aside{grid-template-columns:minmax(0,1fr)}#list.grid{max-height:55vh}}
+#startTour{margin:18px 0 0;display:inline-flex;align-items:center;gap:8px;padding:7px 0;color:#1c4dc4;font-size:14px}
+#startTour:hover{background:none;text-decoration:underline}
+#startTour small{color:#526784;font-size:12px;font-weight:500;padding-left:8px;border-left:1px solid #cbd6e4}
+.guiding{padding-bottom: min(48vh,360px)}
+.tourFocus{outline:3px solid #265df2!important;outline-offset:4px;box-shadow:0 0 0 9px #497aff22!important;border-radius:8px}
+#coach{position:fixed;z-index:20;bottom:20px;right:max(20px,calc(50% - 630px));width:min(406px,calc(100% - 24px));max-height:44dvh;overflow:auto;border-radius:17px;color:white;background:linear-gradient(115deg,#153a75,#091b3b);border:1px solid #395787;box-shadow:0 12px 44px #0a1e4940;padding:16px 21px 20px}
+#stepCount{color:#8bf6dd;font:600 12px/1.4 Consolas,monospace;letter-spacing:.07em}
+#coach h2{font-size:21px;line-height:1.2;margin:10px 0 6px;outline:none}
+#coach p{margin:0 0 16px;color:#e1ecff;font-size:14px}
+#coach button{background:transparent;border-color:#637da8;color:white;padding:7px 13px}
+#coach button:hover{background:#244779}
+#coach #skipTour{border:none;padding:5px;color:#d1e0ff}
+#coach #stepNext{background:#fff;color:#153d9e}
+#coach #stepNext:hover{background:#dcf1ff}
+@media(max-width:600px){#coach{right:12px;bottom:10px;padding:10px 14px 14px}#coach h2{font-size:18px;margin:5px 0}#coach p{font-size:13px;margin-bottom:10px}}
+.scroll.tourFocus tbody tr:not(.tourRecord){display:none}
+.scroll.tourFocus .tourRecord{background:#eaf2ff;color:#113b88}
+.scroll.tourFocus td:last-child{font-weight:700}
+@media(max-width:780px){
+ .scroll.tourFocus :is(th,td):nth-child(n+2):nth-child(-n+4){display:none}
+ .scroll.tourFocus table{font-size:12px}
+}
+@media(max-height:520px){
+ .guiding header{position:static}
+ #coach{bottom:6px;max-height:45dvh}
 }
