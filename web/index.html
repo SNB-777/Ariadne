@@ -3,15 +3,42 @@
 <title>Ariadne · Settlement investigations</title>
 <link rel="stylesheet" href="app.css"><script defer src="app.js"></script><script defer src="ledger.js"></script><script defer src="flow.js"></script><script defer src="recon.js"></script><script defer src="workspace.js"></script></head>
 <body id="shell">
-<header><div class="wrap mast">
-<button id="home" aria-label="Ariadne home"><svg viewBox="0 0 40 40" fill="none" stroke-width="4" stroke-linejoin="round" aria-hidden="true"><path d="M3 34L20 5 37 34H16l5-10 3 5H6"/></svg>Ariadne</button>
-<nav id="top" aria-label="Workspace"><button data-page="overview">Overview</button><button data-page="cases">Cases</button><button data-page="connections">Connections</button><button data-page="replay">Replay</button></nav>
-<div class="tools">
-<details id="files"><summary>Batch ▾</summary><div>
-<button id="sample">Sample batch</button><button id="import">Import CSV</button><button id="recon">Razorpay JSON</button><button id="format">CSV format</button><button id="download">Export evidence</button><button id="commands">Commands</button>
-</div></details>
-<button id="question">Ask Ariadne ↗</button></div>
-<input type="file" accept=".csv" hidden id="upload"></div></header>
+<header><div class="mast">
+  <button id="home" aria-label="Ariadne home">
+    <svg viewBox="0 0 40 40" aria-hidden="true">
+      <defs>
+        <linearGradient id="fold" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#1447ef"/><stop offset="1" stop-color="#10286f"/></linearGradient>
+        <linearGradient id="ribbon" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#54ddf3"/><stop offset=".55" stop-color="#2684fd"/><stop offset="1" stop-color="#1545e8"/></linearGradient>
+      </defs>
+      <path fill="url(#fold)" d="M16 5q.7-1.5 2.6-1.5h4q1.5 0 2.3 1.6L39 35H28.8L16 5Z"/>
+      <path fill="url(#ribbon)" d="M1 35 15.9 5.5q1-2 3-2h4q1.3 0 2 1.6L11.5 35Z"/>
+      <path fill="#49cfee" d="M14.8 29.5 18 22.4h14.9l-5.5 7.1Z"/>
+    </svg>Ariadne
+  </button>
+  <nav id="top" aria-label="Workspace">
+    <button data-page="overview"><svg class="icon overview" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h7v9H3z M14 3h7v5h-7z M3 16h7v5H3z M14 12h7v9h-7z"/></svg> Overview</button>
+    <button data-page="cases"><svg class="icon cases" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8V5q0-1 1.5-1H10l2.5 3H20q1 0 1 1v10q0 2-2 2H5q-2 0-2-2Z M3 10h18"/></svg> Cases <span id="caseCount" hidden></span></button>
+    <button data-page="connections"><svg class="icon connections" viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 5a3 3 0 1 0 6 0 3 3 0 1 0-6 0 M15.5 19a3 3 0 1 0 6 0 3 3 0 1 0-6 0 M2 12a3 3 0 1 0 6 0 3 3 0 1 0-6 0 M8 10.5l7.5-4 M8 13.5l7.5 4"/></svg> Connections</button>
+    <button data-page="replay"><svg class="icon replay" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4v6h6 M3.5 9.5a9 9 0 1 1 .6 6.8 M12 7v5l3 2"/></svg> Replay</button>
+  </nav>
+  <div class="tools">
+    <details id="files">
+      <summary><svg class="icon batch" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 7l10-5 10 5-10 5z M2 12l10 5 10-5 M2 17l10 5 10-5"/></svg> Batch <svg class="icon chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
+      <div class="fileMenu">
+        <div class="batchInfo"><b id="batchName"></b><small id="batchSize"></small></div>
+        <button id="import"><svg class="icon upload" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 15v5h16v-5M12 15V3m-5 5 5-5 5 5"/></svg> Import CSV</button>
+        <button id="recon"><svg class="icon code" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l-5 5 5 5m10-10 5 5-5 5M14 4l-4 16"/></svg> Razorpay JSON</button>
+        <button id="sample"><svg class="icon sample" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3h8m-6 0v7L4 19q-1 2 1 2h14q2 0 1-2l-6-9V3M8 14h8"/></svg> Sample batch</button>
+        <hr>
+        <button id="download"><svg class="icon export" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 15v5h16v-5M12 3v12m-5-5 5 5 5-5"/></svg> Export evidence</button>
+        <button id="format"><svg class="icon format" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4zM4 9h16M4 14h16M10 9v11"/></svg> CSV format</button>
+        <button id="commands"><svg class="icon command" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 8H5a3 3 0 1 1 3-3v14a3 3 0 1 1-3-3h14a3 3 0 1 1-3 3V5a3 3 0 1 1 3 3Z"/></svg> Commands<kbd>Ctrl K</kbd></button>
+      </div>
+    </details>
+    <button id="question"><svg class="icon spark" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 3Q11.3 12 19 13Q11.3 14 10 22Q8.7 14 1 13Q8.7 12 10 3Z M19 1v7M15.5 4.5h7"/></svg> Ask Ariadne</button>
+  </div>
+  <input type="file" accept=".csv" hidden id="upload">
+</div></header>
 <main class="wrap">
 <div id="loading" role="status">Checking settlement records…</div>
 <div id="error" role="alert" hidden></div>

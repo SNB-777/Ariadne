@@ -147,6 +147,13 @@ function go(next,scroll=true){
  if(scroll)window.scrollTo?.(0,0)
 }
 function refreshPages(reset){
+ const {total,matched}=state.summary
+ $('caseCount').textContent=total-matched
+ $('caseCount').hidden=total===matched
+ $('caseCount').title='Settlements needing review'
+ $('batchName').textContent=sampleMode?'Synthetic sample':source
+ $('batchSize').textContent=state.records+' records · '+total+(total===1?' settlement':' settlements')
+
  $('loading').hidden=true
  if(reset){scene=cluster=0;page=sampleMode?'story':'overview'}
  const historical=Number($('clock').value)<state.timeline.length-1
@@ -255,4 +262,12 @@ $('question').onclick=()=>{
 document.addEventListener('click',e=>{
  if(!e.target.closest('#files summary'))$('files').open=false
 })
-document.addEventListener('keydown',e=>{if(e.key==='Escape')$('files').open=false})
+document.addEventListener('keydown',e=>{
+ if(e.key==='Escape'&&$('files').open){
+  $('files').open=false
+  $('files').querySelector('summary').focus()
+ }
+})
+document.addEventListener('focusin',e=>{
+ if(!e.target.closest('#files'))$('files').open=false
+})
