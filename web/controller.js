@@ -1,6 +1,24 @@
 // Read-only batch controller. State belongs to one exact input and one policy version.
 // Keep manual decisions on this device. Never persist the source file or a credential.
 let review=null, running=null
+function ratioText(detail){
+ const c=detail.comparison
+ if(!c)return 'This ranking only sets review order.'
+ const pct=value=>(value*100).toFixed(3)+'%'
+ const comparison=['Fees','Refunds'].map((k,i)=>k+' '+pct(c.shares[i])+' vs '+pct(c.medians[i])+' median').join('. ')
+ return comparison+' as a share of payments. '+(c.driver?'Check the '+c.driver+' share first. Changing it to the median reduced the model score most.':'Neither share stands out clearly in the model check.')+' Only source evidence can confirm an error.'
+}
+function rankingEvidence(d){
+ if(!d.rank||!d.comparison)return ''
+ const c=d.comparison
+ return '<details class="explainRank"><summary>Why this rank? · '+d.rank+' of '+c.population+'</summary><p>'+esc(ratioText(d))+'</p><small>Isolation Forest score '+d.score+'. Replacing each share separately with the batch median changes the score by '+(-c.drops[0]).toFixed(4)+' for fees and '+(-c.drops[1]).toFixed(4)+' for refunds. Ranking never clears a settlement.</small></details>'
+}
+function priorityReason(item){
+ const d=state.details[item.settlement], driver=d.comparison?.driver
+ if(!driver||!state.rows[item.index].issues.includes('missing_'+driver+'_target'))return item.next
+ const index=driver==='fee'?0:1
+ return (index?'Refunds':'Fees')+' · '+(d.comparison.shares[index]*100).toFixed(3)+'% vs '+(d.comparison.medians[index]*100).toFixed(3)+'% median'
+}
 function resetController(){
  review=null
  running=null
@@ -18,7 +36,13 @@ function planInvestigation(r,detail){
  const findings=r.issues.map(k=>names[k])
  const open=r.issues.length>0
  const tasks=[]
- if(incomplete)tasks.push('Obtain missing merchant approvals')
+ if(incomplete){
+  const needed=[]
+  if(r.issues.includes('missing_fee_target'))needed.push('fee total')
+  if(r.issues.includes('missing_refund_target'))needed.push('refund total')
+  if(r.issues.includes('incomplete_refund_links'))needed.push('approvals by refund ID')
+  tasks.push('Request '+needed.join(' and '))
+ }
  if(r.issues.includes('awaiting_bank_evidence'))tasks.push('Request the next bank export')
  if(r.issues.includes('missing_gateway_evidence'))tasks.push('Obtain gateway records')
  if(r.issues.includes('refund_item_variance'))tasks.push('Compare each refund to its approval')
@@ -29,8 +53,12 @@ function planInvestigation(r,detail){
  if(r.issues.includes('amount_mismatch'))tasks.push('Trace the bank difference')
  if(r.issues.includes('negative_net'))tasks.push('Review outgoing adjustments')
  const rank=detail.rank||null
+ // Use the model only to sequence missing approvals, never to infer an amount.
+ const driver=detail.comparison?.driver
+ const priority=driver&&r.issues.includes('missing_'+driver+'_target')&&r.issues.every(k=>missingTargets.has(k))
+ if(priority&&r.issues.length>1)tasks[0]='Request the '+driver+' target first, then confirm all missing approvals'
  if(open&&rank)checks.push('Compare fee and refund ratios')
- return {settlement:r.settlement,open,checks,findings,rank,
+ return {settlement:r.settlement,open,checks,findings,rank,comparison:detail.comparison,
    evidence:r.evidence.map(e=>e.row_id),bankGapPaise:r.gap,
    outcome:!open?'cleared':r.issues.every(k=>missingTargets.has(k))?'insufficient evidence':'review',
    next:open?tasks.join(' · ')||'Inspect the source records':late.length?'Late credit reconciled':'All required checks passed',
@@ -70,7 +98,9 @@ async function investigateBatch(){
   if(running!==flag)return
   if(!result.verified)throw Error('Batch verification failed. No cases cleared.')
   const items=input.rows.map((row,index)=>({...planInvestigation(row,input.details[row.settlement]),index}))
-  const order=(a,b)=>Math.abs(b.bankGapPaise)-Math.abs(a.bankGapPaise)||(a.rank||Infinity)-(b.rank||Infinity)
+  const order=(a,b)=>Math.abs(b.bankGapPaise)-Math.abs(a.bankGapPaise)||
+   Number(a.outcome==='insufficient evidence')-Number(b.outcome==='insufficient evidence')||
+   (a.rank||Infinity)-(b.rank||Infinity)
   items.sort(order)
   // Bound speculative work. Only a fully verified rerun can support a recommendation.
   const candidates=items.filter(x=>x.candidate)
@@ -98,7 +128,7 @@ async function investigateBatch(){
   renderList()
  }catch(e){
   if(running!==flag)return
-  running=null;controllerView()
+  running=null;controllerView();renderList()
   fail(e)
  }
 }
@@ -137,14 +167,16 @@ function controllerView(){
  const waiting=open.filter(x=>x.outcome==='insufficient evidence')
  const evidence=waiting.length
  const priority=requestQueue()
- root.innerHTML='<div class="row between"><div><div class="label">'+review.verification+' · '+(review.elapsed/1000).toFixed(2)+' s investigation</div><h2>'+ (review.items.length-open.length)+' cleared · '+open.length+' open</h2><p>'+proposals.length+' verified previews · '+evidence+' waiting only for evidence · '+pending.length+' pending decisions</p></div>'+
- '<div class="row">'+(open.length?'<button id="agentNext" class="primary">'+(pending.length?'Review next':'Inspect open cases')+' →</button>':'')+'<button id="agentExport">Download report</button></div></div>'+
- (priority.length?'<details id="requests"><summary>Prioritise evidence requests · Isolation Forest</summary><p>Most unusual fee or refund ratios among cases waiting only for merchant targets. Ranking cannot establish an error.</p>'+priority.map(x=>'<button class="agentItem" data-investigation="'+x.index+'"><b>'+esc(x.settlement)+'</b><span>'+esc(x.next)+'</span><small>Batch rank '+x.rank+'</small></button>').join('')+'</details>':'')+
- '<details id="decisions"><summary>Investigation log · '+review.events.length+' reviewer actions</summary><p>Cases are ordered by absolute bank gap, then by anomaly rank when available. Plan approval never changes a balance.</p>'+
+ const headline=pending.length?pending.length+' pending decision'+(pending.length===1?'':'s'):open.length?'All plans reviewed':'All checks passed'
+ const info=[proposals.length&&proposals.length+' verified duplicate previews',evidence&&evidence+' waiting only for evidence',open.length&&!pending.length&&'Open cases still require corrected evidence'].filter(Boolean).join(' · ')
+ root.innerHTML='<div class="row between"><div><div class="label">'+review.verification+' · '+(review.elapsed/1000).toFixed(2)+' s investigation</div><h2>'+headline+'</h2>'+(info?'<p>'+info+'</p>':'')+'</div>'+
+ '<div class="row">'+(open.length?'<button id="agentNext" class="primary">'+(pending.length?'Review next':'Inspect open cases')+' →</button>':'')+'<button id="openReport">View report</button></div></div>'+
+ (priority.length?'<details id="requests"><summary>Prioritise evidence requests · Isolation Forest</summary><p>Most unusual fee or refund ratios among cases waiting only for merchant targets. Ranking cannot establish an error.</p>'+priority.map(x=>'<button class="agentItem" data-investigation="'+x.index+'"><b>'+esc(x.settlement)+'</b><span>'+esc(priorityReason(x))+'</span><small>Batch rank '+x.rank+'</small></button>').join('')+'</details>':'')+
+ '<details id="decisions"><summary>Investigation log · '+review.events.length+' reviewer actions</summary><p>Review larger bank gaps first. For equal gaps, check flagged discrepancies before missing approvals. Anomaly rank breaks ties when available. Plan approval never changes a balance.</p>'+
  review.items.map(x=>'<button class="agentItem" data-investigation="'+x.index+'"><b>'+esc(x.settlement)+'</b><span>'+esc(x.next)+'</span><small>'+(x.open?decisionLabel(review.events.findLast(e=>e.index===x.index)?.action):'Cleared')+'</small></button>').join('')+'</details>'
  sampleComparison(root)
  if(open.length)$('agentNext').onclick=()=>selectCase((pending[0]||open[0]).settlement)
- $('agentExport').onclick=()=>save('investigation.json',JSON.stringify(controllerExport(),null,2))
+ $('openReport').onclick=showReport
  root.querySelectorAll('[data-investigation]').forEach(b=>b.onclick=()=>selectCase(state.rows[b.dataset.investigation].settlement))
 }
 function controllerCase(r){
@@ -154,7 +186,7 @@ function controllerCase(r){
  const label=x.open?decisionLabel(events.at(-1)?.action):'Automatically cleared'
  const preview=x.preview?'<p>Excluding '+esc(x.candidate)+' in a verified preview removes the gap and raises matches to '+x.preview.matched+'. Check the import history before changing any record.</p>':''
  const acted=['accept','escalate'].includes(events.at(-1)?.action)
- return '<section class="decision"><div class="label">'+label+'</div><h3>'+esc(x.next)+'</h3>'+preview+(x.rank&&x.open?'<p>Anomaly rank '+x.rank+' in this batch · affects review order only</p>':'')+
+ return '<section class="decision"><div class="label">'+label+'</div><h3>'+esc(x.next)+'</h3>'+preview+
  '<details><summary>'+x.checks.length+' checks · '+events.length+' actions</summary><p>'+esc(x.checks.join(' → '))+'</p>'+events.map(e=>'<p>'+date(e.at)+' IST · '+decisionLabel(e.action)+'</p>').join('')+'</details>'+
  (x.open?'<div class="row">'+(acted?'<button data-decision="reopen">Reopen decision</button>':'<button class="primary" data-decision="accept">Approve plan</button><button data-decision="escalate">Mark for escalation</button>')+'<button id="backToReport">Batch report ↗</button></div><small>Records stay open. No payments or messages are sent. '+(review.key?'Decisions saved in this browser.':'Session only. Export to keep decisions.')+'</small>':'')+'</section>'
 }
@@ -163,7 +195,7 @@ function wireControllerCase(r){
  const run=review
  const x=review.items.find(y=>y.settlement===r.settlement)
  if(!x.open)return
- $('backToReport').onclick=()=>go('overview')
+ $('backToReport').onclick=showReport
  document.querySelectorAll('[data-decision]').forEach(b=>b.onclick=()=>{
   if(run!==review||selected!==x.settlement||!approvedActions.includes(b.dataset.decision))return
   const event={at:new Date().toISOString(),index:x.index,action:b.dataset.decision}

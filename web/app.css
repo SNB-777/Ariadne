@@ -167,9 +167,6 @@ article>.bar{flex-wrap:wrap}
 .dots button:hover{transform:scale(1.24);outline:2px solid #112445}
 .key{font-size:13px;display:flex;gap:14px;flex-wrap:wrap}
 .key span:before{content:'';display:inline-block;width:9px;height:9px;background:var(--c);border-radius:2px;margin-right:6px}
-.feature{padding:24px 28px;margin-top:20px}
-.feature h2{margin:5px 0}
-.feature button{white-space:nowrap}
 #shell{overflow-x:clip}
 .hero{min-height:clamp(455px,60vh,620px);isolation:isolate;position:relative;padding:38px 0 54px}
 main:has(.hero){padding-top:0}
@@ -267,10 +264,10 @@ footer,.between{justify-content:space-between}
  .hero p{font-size:16px}
  .hero .label{font-size:10px}
  .hero .row,.row{gap:7px}
- .panel,.feature{padding:16px}
+ .panel{padding:16px}
  .panel h2,.ink h2{font-size:19px}
  .dots{grid-template-columns:repeat(10,1fr)}
- footer,.feature,#connections>.row{flex-direction:column;align-items:flex-start}
+ footer,#connections>.row{flex-direction:column;align-items:flex-start}
  #group{max-width:100%}
  #snapshot button{margin:5px 0}
  .figures{gap:14px}
@@ -440,3 +437,69 @@ header{
  #controller .agentItem{grid-template-columns:1fr}
  .decision .row button{flex:1 1 auto}
 }
+
+/* Page help and case context */
+#guideMenu{padding-inline:7px;gap:5px}
+#guideMenu .icon{color:#194fc4}
+.guideChoices{display:flex;gap:10px;flex-wrap:wrap;margin:20px 0}
+#message details,.explainRank{border-top:1px solid #dae3ef;padding:13px 0}
+#message summary,.explainRank summary{font-weight:600;color:#214da4;cursor:pointer}
+.explainRank{margin-top:15px}
+.explainRank p{margin:8px 0}
+.explainRank small{display:block}
+#coach .bar{flex-wrap:wrap;gap:5px}
+#coach #stepCount{font-size:11px}
+#question{min-width:0}
+@media(max-width:1180px){#guideMenu span{display:none}#guideMenu{padding:5px}#guideMenu svg{width:21px;height:21px}}
+@media(min-width:941px) and (max-width:1020px){#top button,#files summary,#question{padding-inline:7px}.mast{gap:4px;padding-inline:8px}}
+@media(max-width:560px){.tools{gap:3px}#files .batch,#question .spark{display:none}.fileMenu{right:-71px}}
+@media(max-width:365px){#home{font-size:17px}#home svg{width:22px}#files summary,#question{padding-inline:5px;font-size:11px}#files .chevron{display:none}#guideMenu{padding:2px}.fileMenu{right:-70px}}
+/* Print the reviewed batch in normal document flow so exceptions span pages. */
+.reporting>header,.reporting>main,.reporting>#coach{display:none!important}
+#statement{max-width:1040px;margin:0 auto;padding:16px}
+.reportBar{margin:0 0 16px;flex-wrap:wrap}
+.reportPaper{padding:clamp(16px,4vw,48px);background:white;border:1px solid #d7e2ee;border-radius:16px;color:#102643;overflow-wrap:anywhere}
+.reportHead{padding-bottom:20px;border-bottom:3px solid #2056de}
+.reportHead .label{color:#2154bd}
+.reportHead h1{margin:7px 0;letter-spacing:-.045em;outline:none}
+.reportPaper p,.reportPaper small{color:#475f7b;margin-top:4px;display:block}
+.reportNumbers{display:grid;grid-template-columns:repeat(3,1fr) 1.4fr;gap:16px;padding:22px 0;color:#405874}
+.reportNumbers strong{display:block;color:#102643;font-size:clamp(18px,2vw,24px);letter-spacing:-.03em}
+.reportNote{background:#eff5ff;padding:14px 16px;border-left:3px solid #2453ab;margin-bottom:26px}
+.reportCols,.reportItem{display:grid;grid-template-columns:1.2fr 2.6fr 1.2fr;gap:16px;padding:14px 0;border-bottom:1px solid #d7e2ee}
+.reportCols{font-size:12px;color:#496481}
+.reportItem>div:last-child{color:#204c9e;font-weight:600}
+.reportItem small{font-weight:400}
+.reportEnd{padding:24px 0 0}
+@media screen and (max-width:690px){
+ .reportNumbers{grid-template-columns:1fr 1fr}
+ .reportCols{display:none}
+ .reportItem{grid-template-columns:1fr;gap:6px}
+ .reportBar{gap:6px}
+ .reportBar button{padding:8px;font-size:12px}
+ #statement{padding:9px}
+}
+@media print{
+ @page{margin:15mm}
+ body.reporting{background:white;font-size:10pt}
+ #statement,.reportPaper{max-width:none;width:100%;padding:0;margin:0;border:0}
+ .reportBar{display:none!important}
+ .reportItem,.reportNumbers,.reportEnd{break-inside:avoid}
+ .reportCols,.reportPaper h2{break-after:avoid}
+ .reportNumbers strong{font-size:14pt}
+ .reportItem{padding:9px 0}
+}
+
+.guiding #startTour{visibility:hidden}
+
+.reportPaper .scroll{margin:0 0 16px}
+@media print{
+ .reportPaper .scroll{overflow:visible}
+ .reportPaper :is(th,td){white-space:normal;overflow-wrap:anywhere}
+ .reportPaper tr{break-inside:avoid}
+}
+
+.reportHelp{margin:0 0 14px;color:#405874}
+.reportHelp summary{cursor:pointer;font-weight:600;color:#194fc4}
+.reportHelp p{margin:8px 0;max-width:78ch}
+@media print{.reportHelp{display:none}}

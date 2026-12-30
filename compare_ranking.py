@@ -38,8 +38,18 @@ def compare():
         t = other["details"][row["settlement"]]["totals"]
         return t.get("fee", 0) / t["payment"]
     usual = median(map(fee_ratio, waiting))
+    # Check the suggested document against the synthetic injection, after ranking.
+    suggested = Counter()
+    for row in sorted(waiting, key=lambda r:other["details"][r["settlement"]]["rank"])[:10]:
+        sid = row["settlement"]
+        driver = other["details"][sid]["comparison"]["driver"]
+        case, positive = labels[sid]
+        required = "fee" if case == "fee_high" else "refund"
+        suggested["clean" if not positive else "unclear" if not driver else
+                  "right_document" if driver == required else "wrong_document"] += 1
     return {
         "missing_targets": {
+            "first_document_by_anomaly":dict(suggested),
             "random_expected":10*sum(labels[r["settlement"]][1] for r in waiting)/len(waiting),
             "first_by_fee_deviation":request_yield(lambda r:-abs(fee_ratio(r)-usual)),
             "waiting_only_for_targets":len(waiting),

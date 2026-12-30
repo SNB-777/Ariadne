@@ -57,3 +57,38 @@ class Review(unittest.TestCase):
         self.assertEqual(result['scores']['ariadne']['counts']['FN'],4)
         self.assertEqual(result['cleared'],72)
         self.assertEqual(result['missing_targets_only'],4)
+
+    def test_rank_explanation_is_grounded(self):
+        from statistics import median
+        from unittest.mock import patch
+        result=investigate_csv(Request(data=SAMPLE))
+        with patch('investigation.outliers',return_value=[]):
+            plain=investigate_csv(Request(data=SAMPLE))
+        self.assertEqual(plain['rows'],result['rows'])
+        self.assertEqual(plain['summary'],result['summary'])
+        ranked=[d for d in result['details'].values() if d.get('rank')]
+        self.assertTrue(ranked)
+        for d in ranked:
+            c=d['comparison']
+            self.assertEqual(c['population'],len(ranked))
+            for i,k in enumerate(('fee','refund')):
+                self.assertEqual(c['shares'][i],d['totals'].get(k,0)/d['totals']['payment'])
+                self.assertEqual(c['medians'][i],median(x['comparison']['shares'][i] for x in ranked))
+            if c['driver']:
+                j=['fee','refund'].index(c['driver'])
+                self.assertGreaterEqual(c['drops'][j],.01)
+                self.assertGreater(c['drops'][j],c['drops'][1-j])
+
+    def test_small_batches_have_no_model_hint(self):
+        from investigation import report
+        self.assertNotIn('comparison',report(batch())['details']['shop'])
+
+    def test_suggested_questions_route_to_their_checks(self):
+        from questions import route
+        for question, tool in [('Which records arrived late?', 'timing'),
+                               ('How unusual is this settlement?', 'risk'),
+                               ('Which references repeat?', 'linked'),
+                               ('How does this add up?', 'gap'),
+                               ('What should I check next?', 'action'),
+                               ('How do fees compare with the target?', 'fee')]:
+            self.assertEqual(route(question)['tool'],tool)

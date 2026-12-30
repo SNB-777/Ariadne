@@ -5,10 +5,10 @@ const elements=new Map()
 function node(id){
  if(!elements.has(id))elements.set(id,{value:'',hidden:false,
  classList:{toggle(){},add(){},remove(){}},querySelector:node,querySelectorAll:()=>[],insertAdjacentHTML(){},
- click(){return this.onclick()},showModal(){},scrollIntoView(){}})
+ append(){},before(){},click(){return this.onclick()},showModal(){},scrollIntoView(){}})
  return elements.get(id)
 }
-global.document={getElementById:node,querySelector:node,querySelectorAll:q=>q==='.metric'?[1,2,3,4].map(node):[],addEventListener(){}}
+global.document={createElement:node,getElementById:node,querySelector:node,querySelectorAll:q=>q==='.metric'?[1,2,3,4].map(node):[],addEventListener(){}}
 global.window={addEventListener(){}}
 global.innerWidth=1280
 eval(source+`
@@ -66,7 +66,15 @@ eval(source+`
  go('story')
  assert.match($('story').innerHTML,/Start guided tour/)
  assert.equal($('restartTour').hidden,false)
- assert.equal(tourSteps.length,6)
+ assert.equal(tourSteps.length,14)
+ assert.match(statementBody(),/16 unresolved/)
+ assert.equal(statementBody().match(/class="reportItem"/g).length,16)
+ assert.match(statementBody(),/2,000.00 · recorded ₹1,500.00/)
+ assert.equal(casePrompts(state.rows[0],state.details[state.rows[0].settlement]).length,3)
+ const oldSource=source
+ source='<i>Unsafe name</i>'
+ assert(!statementBody().includes('<i>Unsafe name</i>'))
+ source=oldSource
  $('filter').value='reused_reference'
  $('matrix').click()
  assert.equal(matrix,true)
@@ -123,6 +131,7 @@ eval(source+`
  await run({data:sampleCSV},'import.csv',true)
  assert.equal($('guide').hidden,true)
  assert.equal($('restartTour').hidden,true)
+ assert.equal($('guideMenu').hidden,false)
  assert.equal(page,'overview')
  await run({data:normalized},'recon.csv',true)
  assert.equal($('batchName').textContent,'recon.csv')

@@ -101,7 +101,7 @@ function graph(r){
  return '<section class="network"><h3>Shared references</h3>'+Array.from(peers,([id,ref])=>'<div><b>'+esc(selected)+'</b><span>'+esc(ref)+'</span><button class="link" data-peer="'+esc(id)+'">'+esc(id)+' ↗</button></div>').join('')+'<small>A shared reference alone cannot establish a duplicate credit.</small></section>'
 }
 function highlight(test){
- document.querySelectorAll('tbody:not(.pairs) tr').forEach((row,i)=>row.classList.toggle('lit',test(i)))
+ document.querySelectorAll('#case tbody:not(.pairs) tr').forEach((row,i)=>row.classList.toggle('lit',test(i)))
 }
 function wireEvidence(r){
  document.querySelectorAll('[data-peer]').forEach(b=>b.onclick=()=>selectCase(b.dataset.peer))
@@ -111,7 +111,7 @@ function wireEvidence(r){
   b.onblur=b.onmouseleave=()=>highlight(()=>false)
   b.onclick=()=>{b.onfocus();document.querySelector('.lit')?.scrollIntoView({block:'nearest'})}
  })
- document.querySelectorAll('tbody:not(.pairs) tr').forEach((tr,i)=>{
+ document.querySelectorAll('#case tbody:not(.pairs) tr').forEach((tr,i)=>{
   const e=r.evidence[i],lag=(Date.parse(e.observed)-Date.parse(e.occurred))/3600000
   if(lag>0)tr.cells[3].insertAdjacentHTML('beforeend',' <b class="warn">+'+(lag>=1?+lag.toFixed(2)+'h':Math.round(lag*60)+'m')+'</b>')
   tr.onmouseenter=()=>document.querySelectorAll('[data-kind]').forEach(b=>b.classList.toggle('lit',b.dataset.kind===e.kind.replace('_due','')))
@@ -167,7 +167,7 @@ function anomalies(){
  document.querySelectorAll('[data-id]').forEach(b=>b.onclick=()=>{$('close').click();selectCase(b.dataset.id)})
 }
 document.addEventListener('keydown',e=>{
- if(!state||tourIndex>=0||document.querySelector('dialog').open)return
+ if(!state||tourIndex>=0||!$('statement').hidden||document.querySelector('dialog').open)return
  if((e.ctrlKey||e.metaKey)&&e.key==='k'){e.preventDefault();return commands()}
  if(e.ctrlKey||e.metaKey||e.altKey||e.target.matches('input,select,textarea'))return
  if('/jk[]v?mla'.includes(e.key)){e.preventDefault();shortcut(e.key)}

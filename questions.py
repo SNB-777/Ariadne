@@ -13,7 +13,7 @@ EXAMPLES = {
     "linked": ["duplicate rows", "which references repeat", "shared reference", "linked entries", "linked records", "reused reference", "duplicates"],
     "gap": ["gap", "signed gap", "why is the balance off", "bank credit", "how does this add up", "expected amount", "explain the mismatch", "how is net calculated", "calculation", "difference", "bank reconciliation"],
     "action": ["next steps", "why flagged", "investigate this", "what should I check next", "how to resolve", "recommendation", "issues", "what happened"],
-    "timing": ["late evidence", "delays", "timing", "delay", "when did it arrive", "late payments", "observed times"],
+    "timing": ["which records arrived late", "late evidence", "delays", "timing", "delay", "when did it arrive", "late payments", "observed times"],
     "risk": ["anomaly", "outlier", "unusual ratios", "ML ranking", "risk score", "isolation forest"],
 }
 

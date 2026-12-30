@@ -10,7 +10,7 @@ Use the synthetic sample. Keep the browser at a readable zoom. For the anomaly p
 | 2:00–2:45 | Latest → Connections, then Ariadne → Duplicate entry → Preview correction | Follow the shared reference to its peer. Explain why a shared reference alone cannot authorize a deletion. In SET-8131 preview excluding the repeated payment. Matches rise from 64 to 65. Verify, then exit preview. |
 | 2:45–3:35 | Batch → Commands → Anomaly plot in Python, then ask “Which references repeat?” | Isolation Forest ranks unusual fee and refund shares. Text retrieval chooses a check. Neither decides a monetary amount. Show the rule result and evidence. Only demonstrate Gemini if configured and tested. |
 | 3:35–4:30 | Open the README evaluation table and evaluation.json | Distinguish the 120-case challenge from the 80-case demo. Compare 38 detections against 24. Show a false alarm and a miss. Explain what information was missing. |
-| 4:30–5:00 | Verify batch and Batch → Export evidence | Show the verification scope and saved evidence. Close with the limitation that the app cannot authenticate an upstream file or infer a missing approval. |
+| 4:30–5:00 | Batch → Verify batch and Batch → Export evidence | Show the verification scope and saved evidence. Close with the limitation that the app cannot authenticate an upstream file or infer a missing approval. |
 
 ## Architecture
 

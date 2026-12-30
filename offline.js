@@ -122,6 +122,6 @@ function offlinePost(url,body){
  if(url==='investigate')return staticReport(body)
  if(url==='verify')return {verified:auditAmounts(body)}
  const q=body.question.toLowerCase()
- const match=Object.entries({fee:/fee|charge/,refund:/refund|return/,timing:/delay|late|time|when/,linked:/link|duplic|repeat|refer|shared/,gap:/gap|add|calcul|bank|balance|amount|difference/,action:/action|next|check|why|issue/}).find(([,regex])=>regex.test(q))
+ const match=Object.entries({fee:/fee|charge/,refund:/refund|return/,timing:/delay|late|time|when|arriv/,linked:/link|duplic|repeat|refer|shared/,gap:/gap|add|calcul|bank|balance|amount|difference/,action:/action|next|check|why|issue/}).find(([,regex])=>regex.test(q))
  return {tool:match?.[0]||'unknown',model:'Offline rules'}
 }

@@ -3,8 +3,8 @@
   "records": 721,
   "cleared": 72,
   "missing_targets_only": 4,
-  "seconds": 0.3221,
-  "records_per_second": 2239,
+  "seconds": 0.1506,
+  "records_per_second": 4787,
   "scores": {
     "bank_gap_only": {
       "counts": {

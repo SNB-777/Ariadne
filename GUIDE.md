@@ -1,5 +1,11 @@
 # Working with Ariadne
 
+## First visit
+
+The automatic sample tour has three chapters. **Refund check** compares the two source records and lets you edit a suggested question. **Trace evidence** opens the matrix, connections and a late bank credit. **Batch report** verifies the latest records and opens a printable report. The walkthrough never approves a decision, imports files or enables Gemini automatically.
+
+Choose **Skip tour** or press Escape to leave. Return using **Guide → Full sample tour** on the sample, or **Guide → Guide me on this page** for the current tab. On a small screen select the question mark. The first-visit flag is stored in this browser. If storage is blocked, a reload can show the tour again. For imported records, use the page guides to keep your batch in place.
+
 ## Data contract
 
 UTF-8 CSV, single-line fields, one merchant per batch. Maximum 2 MB and 10,000 rows. See example.csv. Required headers are row_id, settlement, kind, reference, paise, occurred and observed. Use ISO 8601 timestamps with timezone offsets. Each row ID must be unique. Amounts are integer paise from 0 to 100,000,000,000. References identify events within a kind and must have at most 30 uses.
@@ -24,7 +30,9 @@ The third file uses `settlement,kind,reference,paise,observed`. The time is when
 
 Run **Overview → Run investigation** on the latest batch. The controller rechecks the report, tests up to five individual duplicate candidates on separate copies, and clears only unflagged settlements. A preview cannot change the source. **Approve plan** records agreement with the next step. **Mark for escalation** records a local decision. Neither sends a message or edits a ledger. Reimport corrected evidence and run again for a new result.
 
-The browser stores action types, row positions and timestamps under a fingerprint of the import and settlement order. Reinvestigate the identical batch in the same browser to restore the log. Private mode, clearing storage, another device or a changed file can remove that continuity. Export the JSON report for a portable record. Browser history is editable and does not authenticate reviewers.
+The browser stores action types, row positions and timestamps under a fingerprint of the import and settlement order. Reinvestigate the identical batch in the same browser to restore the log. Private mode, clearing storage, another device or a changed file can remove that continuity. Use **View report → Download JSON** for a portable record. **Print / Save PDF** opens the browser print dialog. Choose Save as PDF to keep the readable exception list. Both exports include identifiers. Review them before sharing.
+
+The report shows the match rate for this batch, along with reconciliation time and throughput. Reconciliation timing covers processing inside the engine and excludes network time. The investigation duration covers a separate recheck and candidate previews. The synthetic challenge in the README measures accuracy against known labels. Browser history is editable and does not authenticate reviewers.
 
 The [test collection](fixtures/razorpay-docs.json) preserves the relevant fields and values from the [public Razorpay API example](https://razorpay.com/docs/api/settlements/fetch-recon). It is documentation data, not a merchant export. The net is 97,100 minus 242,500 minus 100,296 plus 1,012 = -244,684 paise. Both versions flag this for manual review. A UTR is a reference that can connect a payout with a bank entry. A null UTR supplies no bank evidence.
 

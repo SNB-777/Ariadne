@@ -1,5 +1,9 @@
 {
   "missing_targets": {
+    "first_document_by_anomaly": {
+      "clean": 4,
+      "right_document": 6
+    },
     "random_expected": 2.0,
     "first_by_fee_deviation": {
       "discrepancies": 6,

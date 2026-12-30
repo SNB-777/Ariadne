@@ -14,7 +14,7 @@ function story(){
  const [r,h,h2,copy,cta,title,a,b,out,x,y]=stories[scene]
  const value=scene===2?esc(r.evidence.find(e=>e.kind==='bank').reference):money(scene===0?difference:Math.abs(r.gap))
  return `<section class="hero"><div><div class="label">Settlement investigations · Sample</div><h1>${h}<br><span>${h2}</span></h1><p>${copy}</p><div class="row"><button class="blue" id="inspect">${cta} &nbsp; →</button><button id="batchView">Investigate batch ↗</button></div>
- <button id="startTour"><svg viewBox="0 0 24 24" width="19" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path fill="currentColor" stroke="none" d="M10 7l7 5-7 5z"/></svg>Start guided tour <small>60 sec</small></button></div>
+ <button id="startTour"><svg viewBox="0 0 24 24" width="19" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path fill="currentColor" stroke="none" d="M10 7l7 5-7 5z"/></svg>Start guided tour <small>Step by step</small></button></div>
 <canvas id="silk" aria-hidden="true"></canvas>
  <section class="ledger3" aria-label="${title}">
  <div class="sheet"><div class="row between"><small>${title}</small><small>0${scene+1} / 03</small></div>
@@ -149,9 +149,10 @@ function go(next,scroll=true){
  if(scroll)window.scrollTo?.(0,0)
 }
 function refreshPages(reset){
+ $('guideMenu').hidden=false
  $('restartTour').hidden=!sampleMode
  if(reset&&matrix)setMatrix(false)
- if(tourIndex>=0)endTour()
+ if(tourIndex>=0&&!tourBusy)endTour()
 
  const {total,matched}=state.summary
  $('caseCount').textContent=total-matched
@@ -185,8 +186,7 @@ function coverage(){
  <section class="panel"><h2>What needs attention</h2>
  ${issues.map(([key,n])=>`<button class="category" data-filter="${key}">${names[key]}<span><i style="width:${100*n/flags.length}%"></i></span>${n} ›</button>`).join('')||'<p>No open exceptions at this cutoff.</p>'}
  ${issues.length?'<p>A settlement can have several flags.</p>':''}</section></div>
- <div class="feature ink row between"><div><small>Evidence replay</small><h2>${sampleMode?'When did the missing credit arrive?':'What was known at each point in time?'}</h2></div><button id="playback">Open replay →</button></div>`
- $('playback').onclick=()=>sampleMode?launch(3):go('replay')
+`
  const show=key=>{
   $('search').value='';$('filter').value=key
   $('filter').onchange();go('cases')

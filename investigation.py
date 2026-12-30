@@ -2,6 +2,7 @@
 from collections import Counter, defaultdict
 from functools import lru_cache
 from time import perf_counter
+from statistics import median
 from sklearn.ensemble import IsolationForest
 from engine import investigate, instant, preview_duplicate
 from verify import verify
@@ -77,7 +78,21 @@ def outliers(features):
     if len(features) < 30 or len(set(features)) < 3:
         return []
     model = IsolationForest(n_estimators=64,random_state=42).fit(features)
-    return [-float(s) for s in model.score_samples(features)]
+    # Hold one share at the batch median, keeping the other share fixed.
+    # Score all probes with the SAME forest. These are sensitivity checks only.
+    fee, refund = map(median, zip(*features))
+    probes = [pair for f, r in features for pair in ((f,r),(fee,r),(f,refund))]
+    scores = -model.score_samples(probes)
+    results = []
+    for i, pair in enumerate(features):
+        score, fee_probe, refund_probe = map(float,scores[3*i:3*i+3])
+        changes = [score-fee_probe, score-refund_probe]
+        best = int(changes[1] > changes[0])
+        context = dict(shares=pair, medians=(fee,refund), drops=[round(x,4) for x in changes],
+                       driver=("fee","refund")[best] if max(changes) >= .01 and
+                       abs(changes[0]-changes[1]) >= .005 else None, population=len(features))
+        results.append((score,context))
+    return results
 
 def report(events,as_of=None,exclude=None):
     started = perf_counter()
@@ -103,9 +118,9 @@ def report(events,as_of=None,exclude=None):
             features.append((t.get("fee",0)/gross,t.get("refund",0)/gross))
             sids.append(sid)
     scores = outliers(tuple(features))
-    ranking = sorted(zip(sids,scores),key=lambda x:-x[1])
-    for i,(sid,score) in enumerate(ranking,1):
-        details[sid].update(rank=i,score=round(score,4))
+    ranking = sorted(zip(sids,scores),key=lambda x:-x[1][0])
+    for i,(sid,(score,context)) in enumerate(ranking,1):
+        details[sid].update(rank=i,score=round(score,4),comparison=context)
     return dict(summary=summarize(rows),rows=rows,details=details,prior=before,
                 cutoff=as_of,excluded=exclude,records=len(visible),verified=True,
                 milliseconds=round(1000*(perf_counter()-started),2))

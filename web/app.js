@@ -8,7 +8,7 @@ const status=r=>r.issues.map(k=>names[k]).join(' · ')||'Matched'
 let hosted=false, aiReady=true, suggestions=[]
 let state, request, source, selected, sequence=0, priorFilter
 function modal(title,body){
- $('message').innerHTML='<h2>'+title+'</h2>'+body
+ $('message').innerHTML='<h2 id="dialogTitle">'+title+'</h2>'+body
  $('close').parentElement.showModal()
 }
 $('close').onclick=()=>$('close').parentElement.close()
@@ -50,6 +50,7 @@ async function run(options,label=source,reset=false,isSample=false){
   $('preview').hidden=!data.prior
   renderList()
   refreshPages(reset)
+  if(reset&&isSample)welcomeTour()
   if(reset||options.exclude)$('list').scrollTop=0
  }catch(e){
   if(seq!==sequence)return
@@ -65,7 +66,7 @@ function showTime(){
 function move(i){
  const a=state.timeline
  if(i<0||i>=a.length)return
- run({...request,cutoff:a[i],exclude:null})
+ return run({...request,cutoff:a[i],exclude:null})
 }
 $('prev').onclick=()=>move(Number($('clock').value)-1)
 $('next').onclick=()=>move(Number($('clock').value)+1)
@@ -114,6 +115,15 @@ function renderList(){
  else $('case').innerHTML='<h2>No settlements in this view</h2><p>Change the cutoff, search or filter.</p>'
 }
 $('filter').onchange=$('search').oninput=()=>{$('list').scrollTop=0;renderList()}
+function casePrompts(r,d){
+ const prompts=[]
+ if(r.issues.some(k=>k.includes('refund')))prompts.push(promptText)
+ if(r.issues.some(k=>k.includes('fee')))prompts.push('How do fees compare with the target?')
+ if(r.issues.includes('reused_reference'))prompts.push('Which references repeat?')
+ if(r.evidence.some(e=>Date.parse(e.observed)>Date.parse(e.occurred)))prompts.push('Which records arrived late?')
+ if(d.rank&&d.comparison&&d.rank<=10)prompts.push('How unusual is this settlement?')
+ return [...new Set([...prompts,'How does this add up?','What should I check next?',...suggestions,promptText])].slice(0,3)
+}
 function renderCase(r){
  const d=state.details[r.settlement], t=d.totals
  const variance=['refund','fee'].filter(k=>r.issues.includes(k+'_variance')).map(k=>{
@@ -124,7 +134,7 @@ function renderCase(r){
  controllerCase(r)+flowPanel(r,t)+bridge(r,t)+refundLines(r)+graph(r)+
  '<h3>Rule findings</h3><div class="note">'+d.notes.map(x=>'<p>'+x+'</p>').join('')+
  (!request.exclude?d.candidates.map((id,i)=>'<button class="primary candidate" data-i="'+i+'">Preview excluding '+esc(id)+' →</button>').join(' '):'')+'</div>'+
- (d.rank?'<small>Isolation Forest · #'+d.rank+' by unusual fee and refund ratios. Ranking only, no effect on closure.</small>':'')+
+ rankingEvidence(d)+
  (typeof offlinePost==='function'||!aiReady?'':'<label class="assist"><input type="checkbox" id="assist"> Ask Gemini to choose checks · sends question text only. Omit private details.</label>')+
  '<form id="ask"><input required maxlength="240" placeholder="Ask about the gap, linked entries, fees or timing…" aria-label="Question about this settlement"><button>Ask ↗</button></form><div id="answer" aria-live="polite"></div>'+
  '<div class="bar details"><h3>Source records</h3><span class="spacer"></span><small>Times in IST</small></div>'+
@@ -132,10 +142,11 @@ function renderCase(r){
  r.evidence.map(e=>'<tr class="'+(e.also_linked.length?'highlight':'')+'"><td>'+e.kind.replace('_due',' target')+'<br><small>'+esc(e.row_id)+'</small></td><td>'+esc(e.reference)+(e.also_linked.length?'<br><small>Also '+esc(e.also_linked.join(', '))+'</small>':'')+'</td><td>'+date(e.occurred)+'</td><td>'+date(e.observed)+'</td><td>'+money(e.paise)+'</td></tr>').join('')+'</tbody></table></div>'
  wireControllerCase(r)
  document.querySelectorAll('.candidate').forEach((b,i)=>b.onclick=()=>{priorFilter=$('filter').value;run({...request,exclude:d.candidates[i]})})
- if(suggestions.length){
+ {
   const block=document.createElement('div')
   block.className='prompts'
-  for(const prompt of suggestions){
+  const prompts=casePrompts(r,d)
+  for(const prompt of prompts){
    const button=document.createElement('button')
    button.textContent=prompt
    button.onclick=()=>{const q=$('ask').querySelector('input');q.value=prompt;q.focus()}
@@ -158,8 +169,8 @@ function renderCase(r){
      gap:()=> 'Payments '+money(t.payment||0)+(t.adjustment_credit?' + adjustment '+money(t.adjustment_credit):'')+(t.adjustment_debit?' - adjustment '+money(t.adjustment_debit):'')+(t.transfer?' - transfers '+money(t.transfer):'')+' − fees '+money(t.fee||0)+' − tax '+money(t.tax||0)+' − refunds '+money(t.refund||0)+' = '+money(r.expected)+'. '+(t.bank===undefined?'No bank credit is linked.':'Bank credit '+money(r.credited)+'. Gap '+money(r.gap)+'.'),
      linked:()=>r.evidence.filter(x=>x.also_linked.length).map(e=>e.row_id+' shares '+e.reference+' with '+e.also_linked.join(', ')).join('. ')||'No references shared with another row.',
      timing:()=>r.evidence.filter(e=>Date.parse(e.observed)>Date.parse(e.occurred)).map(e=>e.row_id+' observed '+Math.round((Date.parse(e.observed)-Date.parse(e.occurred))/60000)+' min after occurrence.').join(' ')||'No observation delays in visible rows. Missing entries may still arrive.',
-     action:()=>d.notes.join(' '),
-     risk:()=> 'Fee and refund shares of gross payments are compared across the batch. '+(d.rank?'Anomaly rank '+d.rank+'. This is not a fraud probability.':'Not enough comparable data.'),
+     action:()=>review?review.items.find(x=>x.settlement===r.settlement).next:d.notes.join(' '),
+     risk:()=> d.rank?'Anomaly rank '+d.rank+'. '+ratioText(d):'Ranking needs the Python edition and enough comparable settlements.',
      unknown:()=> 'Try “How does this add up?”, “Which references repeat?” or “What should I check next?”'
     }
     for(const k of ['fee','refund']) actions[k]=()=> 'Recorded '+k+': '+money(t[k]||0)+'. '+(t[k+'_due']===undefined?'No expected total supplied.':r.issues.includes('conflicting_'+k+'_totals')?'Conflicting expectations. Review required.':'Merchant total '+money(t[k+'_due'])+'. Difference '+money(t[k+'_due']-(t[k]||0))+'.')+(k==='refund'&&r.issues.includes('refund_item_variance')?' Individual approvals differ. Check the comparison by reference.':'')
@@ -168,7 +179,7 @@ function renderCase(r){
     const labels={refund:'Refund comparison',fee:'Fee comparison',gap:'Bank reconciliation',risk:'Anomaly ranking',timing:'Observation delays',linked:'Linked references',action:'Next step',unknown:'Try another question'}
     answer.innerHTML='<small>'+esc(res.model)+'</small>'+checks.map(k=>'<p><b>'+labels[k]+'</b><br>'+esc(actions[k]())+'</p>').join('')
     tourAnswer(checks)
-   }catch(e){if(answer.ticket===ticket){answer.textContent=e.message;tourAnswer([])}}
+   }catch(e){if(answer===$('answer')&&answer.ticket===ticket){answer.textContent=e.message;tourAnswer([])}}
  }
 }
 $('verify').onclick=async()=>{
@@ -180,8 +191,8 @@ $('verify').onclick=async()=>{
  modal(result.verified?'Recalculation passed':'Verification failed','<p>SQLite independently checks the settlement amounts, exception flags, row links and source evidence against this CSV. It does not certify the original source or the ML ranking.</p>')
  }catch(e){fail(e)}
 }
-function save(name,data){
- const url=URL.createObjectURL(new Blob([data],{type:'application/octet-stream'}))
+function save(name,data,type='application/octet-stream'){
+ const url=URL.createObjectURL(new Blob([data],{type}))
  const a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),5000)
 }
 $('download').onclick=()=>save('evidence.json',JSON.stringify({source,...state,investigation:controllerExport()},null,2))
