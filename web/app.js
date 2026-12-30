@@ -12,7 +12,7 @@ function modal(title,body){
  $('close').parentElement.showModal()
 }
 $('close').onclick=()=>$('close').parentElement.close()
-function fail(e){$('error').textContent=e.message;$('error').hidden=false}
+function fail(e){$('loading').hidden=true;if(!state)$('retry').hidden=false;$('error').textContent=e.message;$('error').hidden=false}
 async function post(url,body){
  const res=await fetch('/'+url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})
  const data=await res.json()
@@ -26,7 +26,8 @@ async function run(options,label=source,reset=false,isSample=false){
   const data=await post('investigate',options)
   if(seq!==sequence)return
   state=data;request=options;source=label
-  if(reset){sampleMode=isSample;selected=isSample?sampleIds[0]:null;$('search').value='';$('list').scrollTop=0}
+  if(reset){priorFilter=null;sampleMode=isSample;selected=isSample?sampleIds[0]:null;$('search').value='';$('list').scrollTop=0}
+  $('retry').hidden=true
   $('main').hidden=false
   $('source').textContent=label+'  /  '+data.records+' RECORDS'
   const s=data.summary
@@ -47,8 +48,13 @@ async function run(options,label=source,reset=false,isSample=false){
   if(!$('filter').value)$('filter').value='all'
   $('preview').hidden=!data.prior
   renderList()
+  refreshPages(reset)
   if(reset||options.exclude)$('list').scrollTop=0
- }catch(e){if(seq===sequence)fail(e)}
+ }catch(e){
+  if(seq!==sequence)return
+  if(state&&request){$('clock').value=request.cutoff?state.timeline.indexOf(request.cutoff):state.timeline.length-1;showTime()}
+  fail(e)
+ }
 }
 function showTime(){
  const i=Number($('clock').value)
@@ -85,7 +91,14 @@ function renderList(){
  }
  if(!rows.some(r=>r.settlement===selected))selected=rows[0]?.settlement
  $('count').textContent=rows.length
- $('list').innerHTML=rows.map((r,i)=>'<button data-index="'+i+'" class="item '+(r.settlement===selected?'active':'')+'"><span class="bar">'+esc(r.settlement)+'<span class="spacer"></span>'+(filter==='risk'?'#'+state.details[r.settlement].rank:r.gap?money(r.gap):r.issues.length?'₹0 · Review':'Balanced')+'</span><small>'+status(r)+'</small></button>').join('')||'<p class="note">No results. Try another filter.</p>'
+ $('list').innerHTML=rows.map((r,i)=>{
+  const total=state.details[r.settlement].totals
+  const key=['fee','refund'].find(k=>r.issues.includes(k+'_variance'))
+  const value=filter==='risk'?'#'+state.details[r.settlement].rank:
+    key?money(Math.abs(total[key+'_due']-(total[key]||0))):r.gap?money(r.gap):''
+  const label=state.details[r.settlement].candidates.length?'Possible duplicate':status(r)
+  return `<button data-index="${i}" class="item ${r.settlement===selected?'active':''}" title="${esc(r.settlement)}"><span class="bar">${label}<span class="spacer"></span>${value}</span><small>${date(r.evidence[0].occurred)} IST</small></button>`
+ }).join('')||'<p class="note">No results. Try another filter.</p>'
  $('list').querySelectorAll('button').forEach((b,i)=>b.onclick=()=>{selected=rows[i].settlement;renderList();if(innerWidth<851)$('case').scrollIntoView({block:'start'})})
  const row=rows.find(r=>r.settlement===selected)
  if(row){renderCase(row);wireEvidence(row);wireFlow()}
@@ -98,7 +111,7 @@ function renderCase(r){
   const delta=t[k+'_due']-(t[k]||0)
   return '<strong class="varianceLabel">'+money(Math.abs(delta))+(delta>0?' below ':' above ')+k+' target</strong>'
  }).join('')
- $('case').innerHTML='<div class="bar"><h2>'+esc(selected)+'</h2><span class="tag '+(r.issues.length?'warn':'good')+'">'+status(r)+'</span>'+variance+'<span class="spacer"></span><small>'+r.evidence.length+' records</small></div>'+
+ $('case').innerHTML='<div class="bar"><h2>'+status(r)+'</h2><small>'+esc(selected)+'</small>'+variance+'<span class="spacer"></span><small>'+r.evidence.length+' records</small></div>'+
  flowPanel(r,t)+bridge(r,t)+graph(r)+
  '<h3>Rule findings</h3><div class="note">'+d.notes.map(x=>'<p>'+x+'</p>').join('')+
  (!request.exclude?d.candidates.map((id,i)=>'<button class="primary candidate" data-i="'+i+'">Preview excluding '+esc(id)+' →</button>').join(' '):'')+'</div>'+
@@ -149,7 +162,9 @@ function renderCase(r){
 }
 $('verify').onclick=async()=>{
  try{
+ const reportBeingChecked=state
  const result=await post('verify',{...request,rows:state.rows})
+ if(reportBeingChecked!==state)return
  traceLog(result.verified?'Verification passed':'Verification failed')
  modal(result.verified?'Recalculation passed':'Verification failed','<p>SQLite independently checks the settlement amounts, exception flags, row links and source evidence against this CSV. It does not certify the original source or the ML ranking.</p>')
  }catch(e){fail(e)}
@@ -171,15 +186,17 @@ $('upload').onchange=async e=>{
 $('sample').onclick=async()=>{
  try{
   const config=await (await fetch('/example')).json()
+  $('files').hidden=false
   hosted=!!config.demo
   aiReady=config.gemini!==false
   suggestions=config.prompts||[]
   if(hosted){
    $('mode').textContent='Hosted · ML + SQL'+(aiReady?' + Gemini':'')
-   document.querySelector('footer').firstChild.textContent='Hosted processing · anonymized data only · no money movement '
+   $('processing').textContent='Hosted processing · anonymized data only · no money movement '
    $('source').title='Only use synthetic or anonymized data.'
   }
   await run({data:config.data},'SYNTHETIC SAMPLE',true,true)
  }catch(e){fail(e)}
 }
-window.addEventListener('DOMContentLoaded',()=>$('sample').click())
+$('retry').onclick=()=>$('sample').click()
+window.addEventListener('DOMContentLoaded',()=>{$('files').hidden=true;$('sample').click()})

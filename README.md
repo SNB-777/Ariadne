@@ -1,6 +1,6 @@
 # Ariadne · Settlement review
 
-**A bank match can hide a refund discrepancy.** Open [the standalone app](docs/index.html) locally and choose Hidden refund gap. The gateway and bank agree, but the merchant expected another ₹500 in refunds.
+**A bank match can hide a refund discrepancy.** Open [the standalone app](docs/index.html) locally and choose **Review refund**. The gateway and bank agree, but the merchant expected another ₹500 in refunds.
 
 [Five-minute walkthrough and architecture](DEMO.md) · [Evaluation results](evaluation.json) · [Razorpay example](fixtures/razorpay-docs.json)
 
@@ -46,7 +46,7 @@ The last check also needs Node.js. It compares standalone calculations to in-pro
 For command line checks use `python engine.py example.csv`, optionally with `--as-of 2026-12-07T17:00:00+05:30` or `--preview-exclude evt-839813560966`.
 
 ## Guided workspace
-Open the sample to compare merchant targets with gateway events. The four guide buttons select actual cases and disappear on CSV import. The late credit guide jumps to the last observation before the bank record, then Show arrival advances one observation. Amber ticks indicate records observed after occurrence. Click the gap bar for a breakdown. The session log records batch calculations and verification actions in memory only. Commands lists shortcuts including A for the Python anomaly plot and L for the log.
+Open the sample to compare merchant targets with gateway events. Use the opening story to inspect a refund, preview a duplicate or follow linked credits. Overview opens the batch and its filters. Cases shows the queue, evidence and questions. Connections groups repeated identifiers. Replay shows evidence at the selected cutoff. Import files or export evidence from **Batch**. The sample stories disappear on import. **Replay late credit** jumps to the last observation before the bank record, then Show arrival advances one observation. Amber ticks indicate records observed after occurrence. Click the gap bar for a breakdown. The session log records batch calculations and verification actions in memory only. **Batch → Commands** lists shortcuts including A for the Python anomaly plot and L for the log.
 
 Run `node check_ui.cjs` after building for guided-flow checks with a simulated DOM. These checks do not validate rendered layout.
 

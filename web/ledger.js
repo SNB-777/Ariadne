@@ -3,6 +3,7 @@ let sampleMode=false, arrivals=[], historyLog=[], matrix=false
 const sampleIds=['SET-8121','SET-8131','SET-8155','SET-8149']
 const traceLog=label=>historyLog.unshift(date(new Date())+' · '+label)
 function selectCase(id){
+ go('cases')
  $('search').value='';$('filter').value='all';selected=id
  renderList()
  $('list').scrollTop=$('list').querySelector('.active')?.offsetTop||0
@@ -18,7 +19,12 @@ async function launch(i){
  selected=id
  $('search').value='';priorFilter='all'
  await run(opts)
- if(state.details[id])selectCase(id)
+ if(state.details[id]&&sampleMode&&request.data===opts.data){selectCase(id);if(i===3)go('replay')}
+}
+function updateArrival(){
+ const next=arrivals.find(a=>a.index===Number($('clock').value)+1&&a.id===selected)
+ $('arrive').hidden=!next
+ $('arrive').onclick=next?()=>{priorFilter='all';move(next.index)}:null
 }
 function batchTools(reset){
  const times=state.timeline
@@ -39,9 +45,7 @@ function batchTools(reset){
  bands[3].insertAdjacentHTML('beforeend','<button class="bands" aria-label="Inspect absolute gap breakdown">'+parts.map((p,i)=>'<i style="width:'+(total?100*p/total:0)+'%"></i>').join('')+'</button>')
  document.querySelector('.bands').onclick=()=>modal('Absolute bank gaps',parts.map((v,i)=>'<p>'+labels[i]+' <b>'+money(v)+'</b></p>').join('')+'<p>Each gap counts once, in the first applicable group above. This is a reconciliation difference, not confirmed loss.</p>')
  $('ticks').innerHTML=arrivals.map(a=>'<i title="'+esc(a.id)+' · delayed '+a.kind+'" style="left:'+a.index*100/Math.max(1,times.length-1)+'%"></i>').join('')
- const next=arrivals.find(a=>a.index===Number($('clock').value)+1&&a.id===selected)
- $('arrive').hidden=!next
- $('arrive').onclick=()=>{priorFilter='all';move(next.index)}
+ updateArrival()
  if(state.prior){
   $('preview').innerHTML='<b>Preview only · '+esc(request.exclude)+'</b> &nbsp; Source unchanged <button id="undo">Exit preview</button><div class="diff"><span>Matched <b>'+state.prior.matched+' → '+state.summary.matched+'</b></span><span>Absolute gaps <b>'+money(state.prior.absolute_gap)+' → '+money(state.summary.absolute_gap)+'</b></span></div>'
   $('undo').onclick=()=>run({...request,exclude:null})
@@ -128,6 +132,8 @@ function commands(){
  document.querySelectorAll('[data-key]').forEach(b=>b.onclick=()=>{$('close').click();shortcut(b.dataset.key)})
 }
 function shortcut(k){
+ if(['/','j','k','m'].includes(k))go('cases')
+ if(['[',']'].includes(k))go('replay')
  if(k==='/' )$('search').focus()
  if(k==='v')$('verify').click()
  if(k==='['||k===']')$(k==='['?'prev':'next').click()
@@ -156,4 +162,4 @@ document.addEventListener('keydown',e=>{
 $('commands').onclick=commands
 $('matrix').onclick=()=>{matrix=!matrix;$('list').classList.toggle('grid',matrix);$('matrix').textContent=matrix?'List':'Matrix'}
 $('mode').textContent=ledgerMode
-document.querySelectorAll('#guide button').forEach((b,i)=>b.onclick=()=>i===4?$('guide').hidden=true:launch(i))
+$('late').onclick=()=>launch(3)

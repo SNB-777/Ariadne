@@ -4,13 +4,13 @@ Use the synthetic sample. Keep the browser at a readable zoom. For the anomaly p
 
 | Time | On screen | Point to make |
 | --- | --- | --- |
-| 0:00–0:40 | Hidden refund gap | “The gateway and bank agree on ₹37,370.49. Why is this still in review?” Show the merchant target of ₹2,000 beside the recorded ₹1,500. This difference warrants investigation. It cannot prove the customer was underpaid. |
+| 0:00–0:40 | Hidden refund → Review refund | “The gateway and bank agree on ₹37,370.49. Why is this still in review?” Show the merchant target of ₹2,000 beside the recorded ₹1,500. This difference warrants investigation. It cannot prove the customer was underpaid. |
 | 0:40–1:15 | Select the refund comparison and inspect highlighted source rows | Show where the figures come from. Nine of the 16 cases requiring review have a zero bank gap. The 80% match rate describes this batch only. |
-| 1:15–2:00 | Late credit, then Show arrival | Pause at the missing bank record. The trace stops before the bank. Advance one observation to see ₹41,172.76 arrive. The same settlement now matches. No cash was recovered by clicking. |
-| 2:00–2:45 | Shared UTR, then Duplicate preview | Follow the shared reference to its peer. Explain why a shared reference alone cannot authorize a deletion. In SET-8131 preview excluding the repeated payment. Matches rise from 64 to 65. Verify, then exit preview. |
-| 2:45–3:35 | Commands → Anomaly plot in Python, then ask “Which references repeat?” | Isolation Forest ranks unusual fee and refund shares. Text retrieval chooses a check. Neither decides a monetary amount. Show the rule result and evidence. Only demonstrate Gemini if configured and tested. |
+| 1:15–2:00 | Replay → Replay late credit → Show arrival | Pause at the missing bank record. The trace stops before the bank. Advance one observation to see ₹41,172.76 arrive. The same settlement now matches. No cash was recovered by clicking. |
+| 2:00–2:45 | Latest → Connections, then Ariadne → Duplicate entry → Preview correction | Follow the shared reference to its peer. Explain why a shared reference alone cannot authorize a deletion. In SET-8131 preview excluding the repeated payment. Matches rise from 64 to 65. Verify, then exit preview. |
+| 2:45–3:35 | Batch → Commands → Anomaly plot in Python, then ask “Which references repeat?” | Isolation Forest ranks unusual fee and refund shares. Text retrieval chooses a check. Neither decides a monetary amount. Show the rule result and evidence. Only demonstrate Gemini if configured and tested. |
 | 3:35–4:30 | Open evaluation.json | Distinguish the 120-case challenge from the 80-case demo. Compare 38 detections against 24. Show a false alarm and a miss. Explain what information was missing. |
-| 4:30–5:00 | Verify batch and export evidence | Show the verification scope and saved evidence. Close with the limitation that the app cannot authenticate an upstream file or infer a missing approval. |
+| 4:30–5:00 | Verify batch and Batch → Export evidence | Show the verification scope and saved evidence. Close with the limitation that the app cannot authenticate an upstream file or infer a missing approval. |
 
 ## Architecture
 

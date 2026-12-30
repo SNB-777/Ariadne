@@ -15,7 +15,7 @@ html=html.replace('<link rel="stylesheet" href="app.css"><script defer src="app.
 script="const sampleCSV="+json.dumps(read("example.csv")).replace("<","\\u003c")+";\n"+read("offline.js")+"\n"+js
 html=html.replace('<script defer src="ledger.js"></script>','')
 script+="\n"+read("web/ledger.js")
-for module in ("flow.js","recon.js"):
+for module in ("flow.js","recon.js","workspace.js"):
     html=html.replace(f'<script defer src="{module}"></script>','')
     script+="\n"+read("web/"+module)
 assert "fetch(" not in script

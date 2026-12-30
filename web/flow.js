@@ -1,4 +1,4 @@
-let flowFrame=0, motionOff=false
+let flowFrame=0
 function flowPanel(r,t){
  const missing=t.bank===undefined
  const gross=(t.payment||0)+(t.adjustment_credit||0), costs=(t.transfer||0)+(t.adjustment_debit||0)+(t.fee||0)+(t.tax||0)+(t.refund||0)
@@ -51,6 +51,6 @@ function wireFlow(){
   running=true;last=0;btn.textContent='Pause trace'
   flowFrame=requestAnimationFrame(tick)
  }
- btn.onclick=()=>{motionOff=running;running?pause():play()}
- if(!motionOff&&!matchMedia('(prefers-reduced-motion: reduce)').matches)play()
+ btn.onclick=()=>{running?pause():play()}
+
 }
