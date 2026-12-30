@@ -23,7 +23,30 @@ def compare():
             "settlements": [r["settlement"] for r in top],
         }
 
+    # Withhold every target before scoring. The challenge labels stay outside the engine.
+    partial = "\n".join(line for line in data.splitlines() if "_due," not in line)
+    other = investigate_csv(Request(data=partial))
+    waiting = [r for r in other["rows"] if r["issues"] and set(r["issues"]) <= {
+        "missing_fee_target", "missing_refund_target"}]
+    def request_yield(key):
+        selected = sorted(waiting, key=key)[:10]
+        return {"discrepancies": sum(labels[r["settlement"]][1] for r in selected),
+                "settlements": [r["settlement"] for r in selected]}
+
+    from statistics import median
+    def fee_ratio(row):
+        t = other["details"][row["settlement"]]["totals"]
+        return t.get("fee", 0) / t["payment"]
+    usual = median(map(fee_ratio, waiting))
     return {
+        "missing_targets": {
+            "random_expected":10*sum(labels[r["settlement"]][1] for r in waiting)/len(waiting),
+            "first_by_fee_deviation":request_yield(lambda r:-abs(fee_ratio(r)-usual)),
+            "waiting_only_for_targets":len(waiting),
+            "known_discrepancies":sum(labels[r["settlement"]][1] for r in waiting),
+            "first_by_id":request_yield(lambda r:r["settlement"]),
+            "first_by_anomaly":request_yield(lambda r:other["details"][r["settlement"]]["rank"]),
+        },
         "population": len(rows),
         "budget": 10,
         "absolute_bank_gap": first_ten(lambda r: -abs(r["gap"])),

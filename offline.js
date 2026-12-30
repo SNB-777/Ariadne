@@ -24,7 +24,7 @@ function parseRows(csv){
   const parts=split(line)
   const e=Object.fromEntries(headers.map((h,j)=>[h,parts[j]]))
   if(parts.length!==7||parts.some(x=>!x||x.length>120)||ids.has(e.row_id)||
-     !['payment','adjustment_credit','bank','fee_due','refund_due',...deductions].includes(e.kind)||
+     !['payment','adjustment_credit','bank','fee_due','refund_due','refund_item_due',...deductions].includes(e.kind)||
      !/^\d+$/.test(e.paise)||Number(e.paise)>1e11||
      [e.observed,e.occurred].some(s=>!/(Z|[+-]\d\d:\d\d)$/.test(s)||!Number.isFinite(Date.parse(s)))||
      Date.parse(e.occurred)>Date.parse(e.observed))throw Error('Invalid or repeated row ID, amount, event or timestamp on line '+(i+2))
@@ -71,10 +71,18 @@ function staticReport(req){
    if(expected<0)flag('negative_net','Net outflow. Review the complete settlement and offsets manually.')
    else if(t.bank===undefined)flag('awaiting_bank_evidence','No credit is linked by this cutoff. Check the next bank export before escalating.')
    if(!['payment','adjustment_credit',...deductions].some(k=>k in t))flag('missing_gateway_evidence','Retrieve the gateway settlement report.')
-   if(gap&&!issues.length)flag('amount_mismatch','The bank credit differs from reported movements. Check adjustments and the transfer reference.')
+   if(gap&&expected>=0&&t.bank!==undefined&&!issues.includes('missing_gateway_evidence'))flag('amount_mismatch','The bank credit differs from reported movements. Check adjustments and the transfer reference.')
    for(const k of ['fee','refund']){
+    if(!(k+'_due' in t)&&!issues.includes('missing_gateway_evidence'))flag('missing_'+k+'_target','Request the merchant’s '+k+' total, including an explicit zero if none was approved.')
     if(batch.filter(e=>e.kind===k+'_due').length>1)flag('conflicting_'+k+'_totals','Confirm the authoritative '+k+' total.')
     else if(k+'_due' in t&&t[k+'_due']!==(t[k]||0))flag(k+'_variance','The '+k+' differs from the merchant total. Compare the source lines against the approved amount.')
+   }
+   const refunds=batch.filter(e=>e.kind==='refund'), approvals=batch.filter(e=>e.kind==='refund_item_due')
+   if(approvals.length||refunds.length>1){
+    const index=items=>new Map(items.map(e=>[e.reference,e.paise]))
+    const actual=index(refunds),approved=index(approvals)
+    if(actual.size!==approved.size||[...actual.keys()].some(k=>!approved.has(k)))flag('incomplete_refund_links','Request one approval per refund reference.')
+    if(actual.size===refunds.length&&approved.size===approvals.length&&[...actual].some(([k,v])=>approved.has(k)&&approved.get(k)!==v))flag('refund_item_variance','Individual refunds differ from their approvals. Inspect the amounts by reference.')
    }
    if(!issues.length){summary.matched++;notes.push('All supplied amounts agree. This check covers only the provided evidence.')}
    summary.net+=gap;summary.absolute_gap+=Math.abs(gap)

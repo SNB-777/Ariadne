@@ -1,4 +1,54 @@
 {
+  "missing_targets": {
+    "random_expected": 2.0,
+    "first_by_fee_deviation": {
+      "discrepancies": 6,
+      "settlements": [
+        "EV-109",
+        "EV-083",
+        "EV-025",
+        "EV-089",
+        "EV-030",
+        "EV-092",
+        "EV-064",
+        "EV-115",
+        "EV-053",
+        "EV-082"
+      ]
+    },
+    "waiting_only_for_targets": 90,
+    "known_discrepancies": 18,
+    "first_by_id": {
+      "discrepancies": 0,
+      "settlements": [
+        "EV-000",
+        "EV-002",
+        "EV-003",
+        "EV-004",
+        "EV-005",
+        "EV-007",
+        "EV-008",
+        "EV-010",
+        "EV-011",
+        "EV-012"
+      ]
+    },
+    "first_by_anomaly": {
+      "discrepancies": 6,
+      "settlements": [
+        "EV-064",
+        "EV-109",
+        "EV-053",
+        "EV-083",
+        "EV-023",
+        "EV-115",
+        "EV-089",
+        "EV-025",
+        "EV-092",
+        "EV-030"
+      ]
+    }
+  },
   "population": 120,
   "budget": 10,
   "absolute_bank_gap": {

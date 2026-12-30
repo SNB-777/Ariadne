@@ -1,8 +1,10 @@
 {
   "settlements": 120,
   "records": 721,
-  "seconds": 0.3379,
-  "records_per_second": 2134,
+  "cleared": 72,
+  "missing_targets_only": 4,
+  "seconds": 0.3221,
+  "records_per_second": 2239,
   "scores": {
     "bank_gap_only": {
       "counts": {

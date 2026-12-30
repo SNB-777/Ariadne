@@ -18,7 +18,8 @@ Use the synthetic sample. Keep the browser at a readable zoom. For the anomaly p
 flowchart TD
   A[CSV] --> D[Validated event rows]
   B[Razorpay recon JSON] --> C[Browser adapter]
-  E[Optional bank CSV] --> C
+  E[Bank credits] --> C
+  P[Merchant totals and refund approvals] --> C
   C --> D
   D --> F[Observation cutoff and preview]
   F --> G[Integer reconciliation and reference links]
@@ -30,9 +31,14 @@ flowchart TD
   K[Question] --> L[Local routing or opt-in Gemini]
   L --> M[Allowlisted read-only checks]
   M --> I
+  I --> N[Batch investigation and duplicate previews]
+  N --> Q[Cleared cases or open exceptions]
+  Q --> R[Reviewer decisions and report]
 ```
 
 ## What broke
+
+Removing merchant targets from the demo used to raise the match count from 64 to 71. Missing evidence now blocks clearance. Two recorded refunds of ₹1,500 also used to pass against approvals of ₹2,000 and ₹1,000. The new import joins each approval by refund reference and independently checks it in SQLite. The [regression tests](test_review.py) exercise both failures.
 
 Gemini once returned `refund`, `gap` and `risk` for a question about a refund target. All three were allowed. Schema validation alone could not determine relevance. The browser now intersects the proposed checks with topics named in the question and retains the first suggestion for implicit questions. [Regression checks](check_ui.cjs) cover the original reply and questions with multiple topics. Amounts always come from the evidence. This filter can still miss paraphrases.
 

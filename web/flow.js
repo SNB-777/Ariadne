@@ -10,7 +10,7 @@ function flowPanel(r,t){
  const xs=[90,290,490,690]
  const end=missing?490:690
  const path='M90 36 C175 36 205 68 290 68 S405 36 490 36'+(missing?'':' S605 68 690 68')
- const status=r.expected<0?'Net outflow · review offsets manually':missing?'Trace stops at gateway · no bank evidence':r.gap?'Bank gap '+money(r.gap):mismatch?'Bank agrees · merchant totals differ':r.issues.length?'Bank agrees · review flags remain':'Bank and gateway agree'
+ const status=r.expected<0?'Net outflow · review offsets manually':missing?'Trace stops at gateway · no bank evidence':r.gap?'Bank gap '+money(r.gap):r.issues.includes('refund_item_variance')?'Bank agrees · individual refunds differ':mismatch?'Bank agrees · merchant totals differ':r.issues.length?'Bank agrees · review flags remain':'Bank and gateway agree'
  return '<section class="trace"><div class="bar"><b>Settlement trace</b><span class="spacer"></span><button id="motion">Play trace</button></div>'+
  '<svg viewBox="-10 0 800 100" aria-hidden="true"><defs><linearGradient id="thread"><stop stop-color="#70acff"/><stop offset="1" stop-color="'+(r.gap?'#ffbf66':'#66eaca')+'"/></linearGradient></defs>'+
  '<path d="M90 36 C175 36 205 68 290 68 S405 36 490 36 S605 68 690 68" stroke="#7186a5" stroke-dasharray="5 6" fill="none" stroke-width="2"/>'+

@@ -40,6 +40,12 @@ def explain(row):
             facts.append(f"The recorded {kind} differs from the merchant total. Compare the source {kind} lines with the approved amount.")
         if "conflicting_"+kind+"_totals" in row["issues"]:
             facts.append(f"Multiple {kind} expectations exist. Confirm the authoritative total.")
+        if "missing_"+kind+"_target" in row["issues"]:
+            facts.append(f"Request the merchant's {kind} total, including an explicit zero if none was approved.")
+    if "incomplete_refund_links" in row["issues"]:
+        facts.append("Request one approval per refund reference. Equal totals can hide offsetting errors.")
+    if "refund_item_variance" in row["issues"]:
+        facts.append("Individual refunds differ from their approvals. Inspect the amounts by reference.")
     return dict(totals=dict(totals), candidates=candidates, notes=facts or [
         "Recorded amounts agree. This check only covers evidence supplied by the merchant."])
 

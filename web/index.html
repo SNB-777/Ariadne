@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Ariadne · Settlement investigations</title>
-<link rel="stylesheet" href="app.css"><script defer src="app.js"></script><script defer src="ledger.js"></script><script defer src="flow.js"></script><script defer src="recon.js"></script><script defer src="workspace.js"></script><script defer src="tour.js"></script></head>
+<link rel="stylesheet" href="app.css"><script defer src="app.js"></script><script defer src="ledger.js"></script><script defer src="flow.js"></script><script defer src="recon.js"></script><script defer src="workspace.js"></script><script defer src="tour.js"></script><script defer src="controller.js"></script></head>
 <body id="shell">
 <header><div class="mast">
   <button id="home" aria-label="Ariadne home">
@@ -46,7 +46,7 @@
 <div class="bar title"><div><div class="label" id="source"></div><h1 id="heading"></h1></div><span class="spacer"></span><button id="verify">Verify batch</button></div>
 <div id="snapshot" hidden></div>
 <div id="preview" hidden></div>
-<section id="overview"><div id="metrics"></div><div id="coverage"></div></section>
+<section id="overview"><div id="metrics"></div><section id="controller" aria-label="Batch investigation"></section><div id="coverage"></div></section>
 <section id="connections" hidden></section>
 <section id="replay" hidden><div id="guide" hidden><button id="late">Replay late credit</button></div>
 <section class="time bar"><button id="prev" aria-label="Previous observation">‹</button><div><label class="label" for="clock">KNOWN BY · IST</label><b id="date"></b></div><div class="track"><div id="ticks"></div><input id="clock" type="range" min="0" value="0"></div><button hidden id="arrive">Show arrival</button><button id="next" aria-label="Next observation">›</button><button id="latest">Latest</button></section>

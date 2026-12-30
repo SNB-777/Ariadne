@@ -11,7 +11,8 @@ def event(i, kind, ref, amt, observed=T, sid="S1"):
 class Cases(unittest.TestCase):
     def setUp(self):
         self.events = [event(1,"payment","pay",10000), event(2,"fee","fee",200),
-                       event(3,"refund","rf",1500), event(4,"bank","utr",8300,U)]
+                       event(3,"refund","rf",1500), event(4,"bank","utr",8300,U),
+                       event(8,"fee_due","fee_total",200),event(9,"refund_due","refund_total",1500)]
 
     def test_late_evidence(self):
         past = investigate(self.events,T)
@@ -29,10 +30,11 @@ class Cases(unittest.TestCase):
 
     def test_preview(self):
         rows = self.events + [event(5,"fee","fee",200,U)]
+        original = list(rows)
         change = preview_duplicate(rows,"5")
         self.assertEqual(change["before"][0]["gap"],-200)
         self.assertEqual(change["after"][0]["issues"],[])
-        self.assertEqual(len(rows),5)
+        self.assertEqual(rows,original)
         with self.assertRaises(ValueError):
             preview_duplicate(rows,"1")
 
@@ -61,7 +63,8 @@ class Cases(unittest.TestCase):
         with open("synthetic.csv",newline="") as f:
             data = read_csv(f)
         report = investigate(data)
-        self.assertEqual([r["settlement"] for r in report if r["issues"]],["S07","S19","S41"])
+        self.assertTrue(all("missing_refund_target" in r["issues"] for r in report))
+        self.assertEqual([r["settlement"] for r in report if set(r["issues"])-{"missing_refund_target","missing_fee_target"}],["S07","S19","S41"])
         self.assertTrue(verify(data,report))
 
 if __name__ == "__main__":

@@ -419,3 +419,24 @@ header{
  .guiding header{position:static}
  #coach{bottom:6px;max-height:45dvh}
 }
+#controller,.decision{border:1px solid #c5d8ef;background:linear-gradient(108deg,#fff 20%,#edf5ff);border-radius:13px;padding:19px 23px;overflow-wrap:anywhere;margin-top:18px}
+.decision{margin:14px 0;padding:16px 18px}
+#controller .row,.decision .row{flex-wrap:wrap;gap:10px}
+#controller p,.decision p{color:#455e7a;margin-top:5px;font-size:14px}
+#controller .label,.decision .label{color:#1e5ca5;margin-bottom:6px}
+#controller h2{font-size:21px;letter-spacing:-.03em}
+#controller details,.decision details{margin:10px 0 3px}
+#controller summary,.decision summary{font-size:14px;color:#174e99;cursor:pointer;font-weight:600}
+#controller details[open]{max-height:340px;overflow:auto}
+#controller .agentItem{display:grid;width:100%;grid-template-columns:minmax(90px,1fr) 4fr minmax(108px,1fr);align-items:center;gap:13px;text-align:left;margin-top:7px;font-weight:400;padding:11px 14px}
+.decision small{display:block;margin-top:10px}
+.decision .row{margin-top:13px}
+#merchantFile,#rpFile,#bankFile{max-width:100%}
+.contrast{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px}
+.contrast button{padding:0;color:#184f9c;background:transparent;border:0}
+.contrast button:hover{text-decoration:underline}
+@media(max-width:650px){
+ #controller,.decision{padding:14px}
+ #controller .agentItem{grid-template-columns:1fr}
+ .decision .row button{flex:1 1 auto}
+}

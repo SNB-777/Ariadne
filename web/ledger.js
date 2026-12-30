@@ -72,12 +72,24 @@ function bridge(r,t){
  }).join('')
  const checks=['fee','refund'].map(k=>{
   const due=t[k+'_due'],rec=t[k]||0
-  if(due===undefined)return ''
+  if(due===undefined)return '<p class="warn">No '+k+' target supplied</p>'
   if(r.issues.includes('conflicting_'+k+'_totals'))return '<p>Conflicting '+k+' expectations</p>'
+  if(k==='refund'&&r.issues.includes('refund_item_variance'))return '<button data-kind="refund" class="target variance"><b>Refund lines differ</b><span>Compare approvals below</span></button>'
   const delta=due-rec
   return '<button data-kind="'+k+'" class="target '+(delta?'variance':'')+'"><b>'+k+' · '+(delta?money(Math.abs(delta))+(delta>0?' below':' above')+' target':'agrees')+'</b><span>Merchant '+money(due)+' &nbsp; / &nbsp; Recorded '+money(rec)+'</span><span class="gauge"><i style="width:'+100*Math.min(rec,due)/Math.max(1,rec,due)+'%"></i></span></button>'
  }).reverse().join('')
  return '<div class="bridge"><div>'+plot+'</div><div class="targets"><span class="label">SIGNED BANK GAP</span><strong>'+money(r.gap)+'</strong>'+checks+'</div></div>'
+}
+function refundLines(r){
+ const refunds=r.evidence.filter(e=>e.kind==='refund')
+ const items=r.evidence.filter(e=>e.kind==='refund_item_due')
+ if(!items.length&&refunds.length<=1)return ''
+ const index=rows=>new Map(rows.map(e=>[e.reference,e.paise]))
+ const a=index(refunds),b=index(items)
+ if(a.size!==refunds.length||b.size!==items.length)return '<p class="warn">Repeated refund reference. Resolve duplicates before comparing individual amounts.</p>'
+ const amount=n=>n===undefined?'Missing':money(n)
+ return '<h3>Refunds by reference</h3><div class="scroll"><table><thead><tr><th>Reference</th><th>Approved</th><th>Recorded</th><th>Difference</th></tr></thead><tbody class="pairs">'+
+ [...new Set([...a.keys(),...b.keys()])].map(k=>'<tr><td>'+esc(k)+'</td><td>'+amount(b.get(k))+'</td><td>'+amount(a.get(k))+'</td><td class="'+(a.get(k)!==b.get(k)?'warn':'')+'">'+(a.has(k)&&b.has(k)?money(b.get(k)-a.get(k)):'Unverified')+'</td></tr>').join('')+'</tbody></table></div>'
 }
 function graph(r){
  const peers=new Map()
@@ -89,7 +101,7 @@ function graph(r){
  return '<section class="network"><h3>Shared references</h3>'+Array.from(peers,([id,ref])=>'<div><b>'+esc(selected)+'</b><span>'+esc(ref)+'</span><button class="link" data-peer="'+esc(id)+'">'+esc(id)+' ↗</button></div>').join('')+'<small>A shared reference alone cannot establish a duplicate credit.</small></section>'
 }
 function highlight(test){
- document.querySelectorAll('tbody tr').forEach((row,i)=>row.classList.toggle('lit',test(i)))
+ document.querySelectorAll('tbody:not(.pairs) tr').forEach((row,i)=>row.classList.toggle('lit',test(i)))
 }
 function wireEvidence(r){
  document.querySelectorAll('[data-peer]').forEach(b=>b.onclick=()=>selectCase(b.dataset.peer))
@@ -99,7 +111,7 @@ function wireEvidence(r){
   b.onblur=b.onmouseleave=()=>highlight(()=>false)
   b.onclick=()=>{b.onfocus();document.querySelector('.lit')?.scrollIntoView({block:'nearest'})}
  })
- document.querySelectorAll('tbody tr').forEach((tr,i)=>{
+ document.querySelectorAll('tbody:not(.pairs) tr').forEach((tr,i)=>{
   const e=r.evidence[i],lag=(Date.parse(e.observed)-Date.parse(e.occurred))/3600000
   if(lag>0)tr.cells[3].insertAdjacentHTML('beforeend',' <b class="warn">+'+(lag>=1?+lag.toFixed(2)+'h':Math.round(lag*60)+'m')+'</b>')
   tr.onmouseenter=()=>document.querySelectorAll('[data-kind]').forEach(b=>b.classList.toggle('lit',b.dataset.kind===e.kind.replace('_due','')))
@@ -126,7 +138,7 @@ function matches(e,k){
  if(k==='timing')return Date.parse(e.observed)>Date.parse(e.occurred)
  if(k==='linked')return e.also_linked.length>0
  if(k==='net'||k==='gap')return !e.kind.endsWith('_due')&&(k==='gap'||e.kind!=='bank')
- return [k,k+'_due'].includes(e.kind)
+ return [k,k+'_due'].includes(e.kind)||(k==='refund'&&e.kind==='refund_item_due')
 }
 function commands(){
  modal('Workspace commands','<div class="commands">'+[['/','Search queue'],['j','Next case'],['k','Previous case'],['[','Earlier evidence'],[']','Later evidence'],['v','Verify batch'],['m','Toggle matrix'],['l','Session log'],['a','Anomaly plot']].map(([k,t])=>'<button data-key="'+k+'">'+t+' <kbd>'+k+'</kbd></button>').join('')+'</div>')

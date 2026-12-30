@@ -4,7 +4,7 @@
 
 UTF-8 CSV, single-line fields, one merchant per batch. Maximum 2 MB and 10,000 rows. See example.csv. Required headers are row_id, settlement, kind, reference, paise, occurred and observed. Use ISO 8601 timestamps with timezone offsets. Each row ID must be unique. Amounts are integer paise from 0 to 100,000,000,000. References identify events within a kind and must have at most 30 uses.
 
-Net = payment − refund − fee − tax. Gap = net − bank. The displayed absolute bank gaps sum the magnitude of each difference, including missing evidence. Optional fee_due and refund_due provide one expected total per settlement per kind, separately from the bank calculation. Provide only amounts allocated to that settlement. Multiple expectations trigger review. Always map bank references to settlement IDs before import. Net outflows require manual review. Multi-currency, bank debits and external postings are unsupported.
+Net = payment + incoming adjustments − refund − fee − tax − transfer − outgoing adjustments. Gap = net − bank. The displayed absolute bank gaps sum the magnitude of each difference, including missing evidence. A bank match can be calculated without merchant targets. To clear a settlement, supply one fee_due and one refund_due per settlement, including explicit zeroes. Multiple refunds require refund_item_due approvals using the same references as the individual refund rows. An unmatched reference blocks clearance. Provide only amounts allocated to that settlement. Multiple expectations trigger review. Always map bank references to settlement IDs before import. Net outflows require manual review. Multi-currency, bank debits and external postings are unsupported.
 
 ## Settlement trace and Razorpay files
 Choose Replay → Replay late credit → Show arrival. Select Review settlement → Play trace to see the calculation. Each 4.4-second pass follows the calculation, not elapsed payment time. It stops at the gateway without bank evidence. Pause or replay at any time. Playback starts only on request.
@@ -13,6 +13,18 @@ Razorpay JSON accepts a sanitized collection from https://razorpay.com/docs/api/
 
     utr,paise,occurred,observed
     utr1,87100,2019-09-12T12:00:00Z,2019-09-12T12:00:00Z
+
+### Reproduce a hidden refund error
+
+Load [gateway JSON](fixtures/crossed.json), [bank credits](fixtures/bank.csv) and [merchant targets](fixtures/targets.csv) together in **Batch → Razorpay JSON**. These are synthetic examples. Confirm the example includes all pages. Two refunds of ₹1,500 add up to the approved ₹3,000 but differ from the individual approvals by ₹500 each. Select the case to see both comparisons. Omit the third file to see which checks lack evidence.
+
+The third file uses `settlement,kind,reference,paise,observed`. The time is when the approval became available. Use one row for each settlement total and one per refund ID for multiple refunds. A matching count cannot prove a collection is complete. The checkbox records the user's assertion in the import flow only.
+
+### Review decisions
+
+Run **Overview → Run investigation** on the latest batch. The controller rechecks the report, tests up to five individual duplicate candidates on separate copies, and clears only unflagged settlements. A preview cannot change the source. **Approve plan** records agreement with the next step. **Mark for escalation** records a local decision. Neither sends a message or edits a ledger. Reimport corrected evidence and run again for a new result.
+
+The browser stores action types, row positions and timestamps under a fingerprint of the import and settlement order. Reinvestigate the identical batch in the same browser to restore the log. Private mode, clearing storage, another device or a changed file can remove that continuity. Export the JSON report for a portable record. Browser history is editable and does not authenticate reviewers.
 
 The [test collection](fixtures/razorpay-docs.json) preserves the relevant fields and values from the [public Razorpay API example](https://razorpay.com/docs/api/settlements/fetch-recon). It is documentation data, not a merchant export. The net is 97,100 minus 242,500 minus 100,296 plus 1,012 = -244,684 paise. Both versions flag this for manual review. A UTR is a reference that can connect a payout with a bank entry. A null UTR supplies no bank evidence.
 

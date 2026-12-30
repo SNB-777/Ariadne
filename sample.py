@@ -42,6 +42,7 @@ def fixture():
         net = gross - fee - tax - refund
         if n in (31,41,76):
             add("payment",gross,0,5)
+            labels[sid].add("amount_mismatch")
             labels[sid].add("reused_reference")
         if n in (17,78):
             labels[sid].add("awaiting_bank_evidence")

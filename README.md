@@ -1,5 +1,7 @@
 # Ariadne · Settlement investigations
 
+**Razorpay AI Buildathon 2026 · Track 04 · AI Finance Controller**
+
 **[Open the live workspace](https://ariadne-settlements.onrender.com/)** · [Instant browser demo](https://snb-777.github.io/Ariadne/) · [Architecture and walkthrough](DEMO.md#architecture) · [Import guide](GUIDE.md)
 
 **The bank agrees with the gateway. Why is ₹500 still under review?**
@@ -10,7 +12,18 @@ A finance team can reconcile every rupee deposited and still miss a refund discr
 
 The hosted Python service may take a minute to wake up. The instant demo runs in the browser with rule-based checks. Both start with synthetic records. No account or API key is required.
 
-## Try it in a minute
+## Investigate a batch in one minute
+
+Choose **Investigate batch → Run investigation**. Ariadne verifies the settlement records and tests possible duplicate removals on separate copies. **Review next** shows the proposed action and its evidence. **Download report** saves cleared settlement IDs, unresolved cases, checks and reviewer decisions. No money moves.
+
+| Try this | Expected result |
+|---|---|
+| Run the 528-row sample | 64 of 80 clear, 16 stay open, 3 verified duplicate previews |
+| Choose **Try without merchant targets** | All 80 stay open. Restore the targets to see which cases can clear. |
+| [Import three synthetic files](GUIDE.md#reproduce-a-hidden-refund-error) | Two ₹500 errors cancel out at the settlement level. Individual refund checks catch both. |
+| Approve a plan, then rerun the same batch in this browser | The decision returns. The discrepancy remains open until the evidence changes. |
+
+## Follow the evidence
 
 Choose **Start guided tour** on the opening screen. Follow the highlighted controls or use Next. The tour uses sample evidence and ends at the full-width case matrix. Reopen it from **Batch → Restart tour** while viewing the sample.
 
@@ -32,7 +45,9 @@ The **80% demo match rate** is the share of settlements with no flags. Accuracy 
 | Nonzero bank gap | 24 | 0 | 100% | 57.1% | 85.0% |
 | Ariadne rules | **38** | 6 | 86.4% | **90.5%** | 91.7% |
 
-The extra 14 detections were eight refund and six fee differences. The recorded local run processed **721 rows in 0.3379 seconds** (2,134 rows/s), including parsing, ranking and SQLite checks. Network time is excluded. This fixed scenario mix measures synthetic behavior only.
+The extra 14 detections were eight refund and six fee differences. The recorded local run processed **721 rows in 0.3221 seconds** (2,239 rows/s), including parsing, ranking and SQLite checks. Network time is excluded. This fixed scenario mix measures synthetic behavior only.
+
+The evaluation clears 72 cases. Another 44 trigger discrepancy checks. Four more lack refund targets and remain open. Those four still count as missed detections in the table above because the available evidence cannot establish a short refund.
 
 | Example | What happened | Missing evidence |
 |---|---|---|
@@ -44,6 +59,7 @@ The extra 14 detections were eight refund and six fee differences. The recorded 
 ## Where AI helps
 
 - **Prioritization.** Isolation Forest ranks fee and refund ratios within the current batch. In the [first ten reviews](compare_ranking.py) on the same challenge, largest absolute bank gap found 10 discrepancies. The model found 7, including 2 fee errors with zero gap. Start with the gap queue for obvious differences. Use the anomaly view for a second pass. The model fits the batch it ranks, so this measures ordering on one batch.
+- **Requesting missing evidence.** With all merchant targets withheld, 90 settlements needed targets alone. Of those, 18 had injected discrepancies. Isolation Forest surfaced six in its first ten picks, tying a simple fee-ratio deviation rule. Random selection would average two. This one synthetic batch shows no advantage over the simpler rule. In the Python workspace the model prioritises requests and never decides closure.
 - **Investigation.** Try **Ask Ariadne** on the refund case. Local text retrieval or opt-in Gemini selects read-only checks. The browser calculates the answer from the selected evidence and highlights the relevant rows. With Gemini enabled, Google receives the question and routing instructions. Keep identifiers and private data out of questions.
 - **Closure.** Python calculates in integer paise. A separate SQLite pass checks amounts, flags and row links. Model scores and generated text cannot alter a match, issue a refund or post to a ledger. Verification cannot authenticate the input.
 

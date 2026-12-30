@@ -21,6 +21,17 @@ def verify(events, results, as_of=None):
           FROM (SELECT *, COUNT(*) OVER (PARTITION BY kind, ref) AS copies FROM entries)
           GROUP BY sid
         """).fetchall()
+        # Join each refund to its own approval, independently of settlement totals.
+        links_by_sid = dict(db.execute("""
+          WITH pairs AS (
+            SELECT sid, ref, SUM(kind='refund') AS n, SUM(kind='refund_item_due') AS m,
+                   MAX(CASE WHEN kind='refund' THEN amount END) AS actual,
+                   MAX(CASE WHEN kind='refund_item_due' THEN amount END) AS approved
+            FROM entries WHERE kind IN ('refund','refund_item_due') GROUP BY sid,ref
+          )
+          SELECT sid, MAX(n=0 OR m=0) + 2*MAX(COALESCE(actual<>approved,0)) * (MAX(n)<=1 AND MAX(m)<=1)
+          FROM pairs GROUP BY sid HAVING SUM(n)>1 OR SUM(m)>0
+        """))
     finally:
         db.close()
     actual = {row["settlement"]: row for row in results}
@@ -36,13 +47,20 @@ def verify(events, results, as_of=None):
             flags.append("awaiting_bank_evidence")
         if not ng:
             flags.append("missing_gateway_evidence")
-        if expected != bank and not flags:
+        if expected >= 0 and nb and ng and expected != bank:
             flags.append("amount_mismatch")
         for category, count, delta in [('refund',nr,dr),('fee',nf,df)]:
+            if ng and not count:
+                flags.append('missing_' + category + '_target')
             if count > 1:
                 flags.append('conflicting_' + category + '_totals')
             elif count and delta:
                 flags.append(category + '_variance')
+        pair_flags = links_by_sid.get(sid, 0)
+        if pair_flags & 1:
+            flags.append("incomplete_refund_links")
+        if pair_flags & 2:
+            flags.append("refund_item_variance")
         row = actual.get(sid)
         if not row or any(row.get(k) != v for k,v in dict(expected=expected, credited=bank,
                 gap=expected-bank, issues=sorted(flags)).items()):

@@ -422,6 +422,27 @@ header{
  .guiding header{position:static}
  #coach{bottom:6px;max-height:45dvh}
 }
+#controller,.decision{border:1px solid #c5d8ef;background:linear-gradient(108deg,#fff 20%,#edf5ff);border-radius:13px;padding:19px 23px;overflow-wrap:anywhere;margin-top:18px}
+.decision{margin:14px 0;padding:16px 18px}
+#controller .row,.decision .row{flex-wrap:wrap;gap:10px}
+#controller p,.decision p{color:#455e7a;margin-top:5px;font-size:14px}
+#controller .label,.decision .label{color:#1e5ca5;margin-bottom:6px}
+#controller h2{font-size:21px;letter-spacing:-.03em}
+#controller details,.decision details{margin:10px 0 3px}
+#controller summary,.decision summary{font-size:14px;color:#174e99;cursor:pointer;font-weight:600}
+#controller details[open]{max-height:340px;overflow:auto}
+#controller .agentItem{display:grid;width:100%;grid-template-columns:minmax(90px,1fr) 4fr minmax(108px,1fr);align-items:center;gap:13px;text-align:left;margin-top:7px;font-weight:400;padding:11px 14px}
+.decision small{display:block;margin-top:10px}
+.decision .row{margin-top:13px}
+#merchantFile,#rpFile,#bankFile{max-width:100%}
+.contrast{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px}
+.contrast button{padding:0;color:#184f9c;background:transparent;border:0}
+.contrast button:hover{text-decoration:underline}
+@media(max-width:650px){
+ #controller,.decision{padding:14px}
+ #controller .agentItem{grid-template-columns:1fr}
+ .decision .row button{flex:1 1 auto}
+}
 </style></head>
 <body id="shell">
 <header><div class="mast">
@@ -467,7 +488,7 @@ header{
 <div class="bar title"><div><div class="label" id="source"></div><h1 id="heading"></h1></div><span class="spacer"></span><button id="verify">Verify batch</button></div>
 <div id="snapshot" hidden></div>
 <div id="preview" hidden></div>
-<section id="overview"><div id="metrics"></div><div id="coverage"></div></section>
+<section id="overview"><div id="metrics"></div><section id="controller" aria-label="Batch investigation"></section><div id="coverage"></div></section>
 <section id="connections" hidden></section>
 <section id="replay" hidden><div id="guide" hidden><button id="late">Replay late credit</button></div>
 <section class="time bar"><button id="prev" aria-label="Previous observation">‹</button><div><label class="label" for="clock">KNOWN BY · IST</label><b id="date"></b></div><div class="track"><div id="ticks"></div><input id="clock" type="range" min="0" value="0"></div><button hidden id="arrive">Show arrival</button><button id="next" aria-label="Next observation">›</button><button id="latest">Latest</button></section>
@@ -516,7 +537,7 @@ function parseRows(csv){
   const parts=split(line)
   const e=Object.fromEntries(headers.map((h,j)=>[h,parts[j]]))
   if(parts.length!==7||parts.some(x=>!x||x.length>120)||ids.has(e.row_id)||
-     !['payment','adjustment_credit','bank','fee_due','refund_due',...deductions].includes(e.kind)||
+     !['payment','adjustment_credit','bank','fee_due','refund_due','refund_item_due',...deductions].includes(e.kind)||
      !/^\d+$/.test(e.paise)||Number(e.paise)>1e11||
      [e.observed,e.occurred].some(s=>!/(Z|[+-]\d\d:\d\d)$/.test(s)||!Number.isFinite(Date.parse(s)))||
      Date.parse(e.occurred)>Date.parse(e.observed))throw Error('Invalid or repeated row ID, amount, event or timestamp on line '+(i+2))
@@ -563,10 +584,18 @@ function staticReport(req){
    if(expected<0)flag('negative_net','Net outflow. Review the complete settlement and offsets manually.')
    else if(t.bank===undefined)flag('awaiting_bank_evidence','No credit is linked by this cutoff. Check the next bank export before escalating.')
    if(!['payment','adjustment_credit',...deductions].some(k=>k in t))flag('missing_gateway_evidence','Retrieve the gateway settlement report.')
-   if(gap&&!issues.length)flag('amount_mismatch','The bank credit differs from reported movements. Check adjustments and the transfer reference.')
+   if(gap&&expected>=0&&t.bank!==undefined&&!issues.includes('missing_gateway_evidence'))flag('amount_mismatch','The bank credit differs from reported movements. Check adjustments and the transfer reference.')
    for(const k of ['fee','refund']){
+    if(!(k+'_due' in t)&&!issues.includes('missing_gateway_evidence'))flag('missing_'+k+'_target','Request the merchant’s '+k+' total, including an explicit zero if none was approved.')
     if(batch.filter(e=>e.kind===k+'_due').length>1)flag('conflicting_'+k+'_totals','Confirm the authoritative '+k+' total.')
     else if(k+'_due' in t&&t[k+'_due']!==(t[k]||0))flag(k+'_variance','The '+k+' differs from the merchant total. Compare the source lines against the approved amount.')
+   }
+   const refunds=batch.filter(e=>e.kind==='refund'), approvals=batch.filter(e=>e.kind==='refund_item_due')
+   if(approvals.length||refunds.length>1){
+    const index=items=>new Map(items.map(e=>[e.reference,e.paise]))
+    const actual=index(refunds),approved=index(approvals)
+    if(actual.size!==approved.size||[...actual.keys()].some(k=>!approved.has(k)))flag('incomplete_refund_links','Request one approval per refund reference.')
+    if(actual.size===refunds.length&&approved.size===approvals.length&&[...actual].some(([k,v])=>approved.has(k)&&approved.get(k)!==v))flag('refund_item_variance','Individual refunds differ from their approvals. Inspect the amounts by reference.')
    }
    if(!issues.length){summary.matched++;notes.push('All supplied amounts agree. This check covers only the provided evidence.')}
    summary.net+=gap;summary.absolute_gap+=Math.abs(gap)
@@ -615,7 +644,7 @@ const fmt=new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR'})
 const money=n=>fmt.format(n/100)
 const date=s=>new Date(s).toLocaleString('en-IN',{timeZone:'Asia/Kolkata',day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',hour12:false})
 const esc=x=>String(x).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
-const names={negative_net:'Net outflow · manual review',fee_variance:'Fee variance',refund_variance:'Refund variance',reused_reference:'Shared reference',amount_mismatch:'Amount mismatch',awaiting_bank_evidence:'Awaiting bank evidence',missing_gateway_evidence:'Missing gateway records',conflicting_fee_totals:'Conflicting fee totals',conflicting_refund_totals:'Conflicting refund totals'}
+const names={missing_fee_target:'Missing fee target',missing_refund_target:'Missing refund target',incomplete_refund_links:'Missing refund links',refund_item_variance:'Refund line mismatch',negative_net:'Net outflow · manual review',fee_variance:'Fee variance',refund_variance:'Refund variance',reused_reference:'Shared reference',amount_mismatch:'Amount mismatch',awaiting_bank_evidence:'Awaiting bank evidence',missing_gateway_evidence:'Missing gateway records',conflicting_fee_totals:'Conflicting fee totals',conflicting_refund_totals:'Conflicting refund totals'}
 const status=r=>r.issues.map(k=>names[k]).join(' · ')||'Matched'
 let hosted=false, aiReady=true, suggestions=[]
 let state, request, source, selected, sequence=0, priorFilter
@@ -633,6 +662,7 @@ async function run(options,label=source,reset=false,isSample=false){
   const data=await post('investigate',options)
   if(seq!==sequence)return
   state=data;request=options;source=label
+  resetController()
   if(reset){priorFilter=null;sampleMode=isSample;selected=isSample?sampleIds[0]:null;$('search').value='';$('list').scrollTop=0}
   $('retry').hidden=true
   $('main').hidden=false
@@ -727,7 +757,7 @@ function renderCase(r){
   return '<strong class="varianceLabel">'+money(Math.abs(delta))+(delta>0?' below ':' above ')+k+' target</strong>'
  }).join('')
  $('case').innerHTML='<div class="bar"><h2>'+status(r)+'</h2><small>'+esc(selected)+'</small>'+variance+'<span class="spacer"></span><small>'+r.evidence.length+' records</small></div>'+
- flowPanel(r,t)+bridge(r,t)+graph(r)+
+ controllerCase(r)+flowPanel(r,t)+bridge(r,t)+refundLines(r)+graph(r)+
  '<h3>Rule findings</h3><div class="note">'+d.notes.map(x=>'<p>'+x+'</p>').join('')+
  (!request.exclude?d.candidates.map((id,i)=>'<button class="primary candidate" data-i="'+i+'">Preview excluding '+esc(id)+' →</button>').join(' '):'')+'</div>'+
  (d.rank?'<small>Isolation Forest · #'+d.rank+' by unusual fee and refund ratios. Ranking only, no effect on closure.</small>':'')+
@@ -736,6 +766,7 @@ function renderCase(r){
  '<div class="bar details"><h3>Source records</h3><span class="spacer"></span><small>Times in IST</small></div>'+
  '<div class="scroll"><table><thead><tr><th>Event / Row</th><th>Reference</th><th>Occurred</th><th>Observed</th><th>Amount</th></tr></thead><tbody>'+
  r.evidence.map(e=>'<tr class="'+(e.also_linked.length?'highlight':'')+'"><td>'+e.kind.replace('_due',' target')+'<br><small>'+esc(e.row_id)+'</small></td><td>'+esc(e.reference)+(e.also_linked.length?'<br><small>Also '+esc(e.also_linked.join(', '))+'</small>':'')+'</td><td>'+date(e.occurred)+'</td><td>'+date(e.observed)+'</td><td>'+money(e.paise)+'</td></tr>').join('')+'</tbody></table></div>'
+ wireControllerCase(r)
  document.querySelectorAll('.candidate').forEach((b,i)=>b.onclick=()=>{priorFilter=$('filter').value;run({...request,exclude:d.candidates[i]})})
  if(suggestions.length){
   const block=document.createElement('div')
@@ -767,7 +798,7 @@ function renderCase(r){
      risk:()=> 'Fee and refund shares of gross payments are compared across the batch. '+(d.rank?'Anomaly rank '+d.rank+'. This is not a fraud probability.':'Not enough comparable data.'),
      unknown:()=> 'Try “How does this add up?”, “Which references repeat?” or “What should I check next?”'
     }
-    for(const k of ['fee','refund']) actions[k]=()=> 'Recorded '+k+': '+money(t[k]||0)+'. '+(t[k+'_due']===undefined?'No expected total supplied.':r.issues.includes('conflicting_'+k+'_totals')?'Conflicting expectations. Review required.':'Merchant total '+money(t[k+'_due'])+'. Difference '+money(t[k+'_due']-(t[k]||0))+'.')
+    for(const k of ['fee','refund']) actions[k]=()=> 'Recorded '+k+': '+money(t[k]||0)+'. '+(t[k+'_due']===undefined?'No expected total supplied.':r.issues.includes('conflicting_'+k+'_totals')?'Conflicting expectations. Review required.':'Merchant total '+money(t[k+'_due'])+'. Difference '+money(t[k+'_due']-(t[k]||0))+'.')+(k==='refund'&&r.issues.includes('refund_item_variance')?' Individual approvals differ. Check the comparison by reference.':'')
     const checks=relevantChecks(question,res.checks||[res.tool])
     highlight(i=>checks.some(k=>matches(r.evidence[i],k)))
     const labels={refund:'Refund comparison',fee:'Fee comparison',gap:'Bank reconciliation',risk:'Anomaly ranking',timing:'Observation delays',linked:'Linked references',action:'Next step',unknown:'Try another question'}
@@ -789,8 +820,8 @@ function save(name,data){
  const url=URL.createObjectURL(new Blob([data],{type:'application/octet-stream'}))
  const a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),5000)
 }
-$('download').onclick=()=>save('evidence.json',JSON.stringify({source,...state},null,2))
-$('format').onclick=()=>{modal('CSV format','<p>One merchant per file. Provide row_id, settlement, kind, reference, paise, occurred, observed. Timestamps need an offset. Each row ID must be unique.</p><p>Use payment, fee, tax, refund, transfer, adjustment_credit, adjustment_debit and bank. Optional fee_due and refund_due are single merchant totals per settlement. All amounts are unsigned integer paise.</p><p>Only import synthetic or anonymized data. '+(hosted?'The hosted Python server processes up to 2,000 rows in memory.':'The local app processes your file in memory.')+'</p><button id="template">Sample CSV</button>');$('template').onclick=async()=>save('example.csv',(({data:sampleCSV})).data)}
+$('download').onclick=()=>save('evidence.json',JSON.stringify({source,...state,investigation:controllerExport()},null,2))
+$('format').onclick=()=>{modal('CSV format','<p>One merchant per file. Provide row_id, settlement, kind, reference, paise, occurred, observed. Timestamps need an offset. Each row ID must be unique.</p><p>Use payment, fee, tax, refund, transfer, adjustment_credit, adjustment_debit and bank. Supply one fee_due and refund_due per settlement, including zero. For multiple refunds, add refund_item_due for each refund reference. Missing targets stay open. All amounts are unsigned integer paise.</p><p>Only import synthetic or anonymized data. '+(hosted?'The hosted Python server processes up to 2,000 rows in memory.':'The local app processes your file in memory.')+'</p><button id="template">Sample CSV</button>');$('template').onclick=async()=>save('example.csv',(({data:sampleCSV})).data)}
 $('import').onclick=()=>$('upload').click()
 $('upload').onchange=async e=>{
  const file=e.target.files[0];if(!file)return
@@ -891,12 +922,24 @@ function bridge(r,t){
  }).join('')
  const checks=['fee','refund'].map(k=>{
   const due=t[k+'_due'],rec=t[k]||0
-  if(due===undefined)return ''
+  if(due===undefined)return '<p class="warn">No '+k+' target supplied</p>'
   if(r.issues.includes('conflicting_'+k+'_totals'))return '<p>Conflicting '+k+' expectations</p>'
+  if(k==='refund'&&r.issues.includes('refund_item_variance'))return '<button data-kind="refund" class="target variance"><b>Refund lines differ</b><span>Compare approvals below</span></button>'
   const delta=due-rec
   return '<button data-kind="'+k+'" class="target '+(delta?'variance':'')+'"><b>'+k+' · '+(delta?money(Math.abs(delta))+(delta>0?' below':' above')+' target':'agrees')+'</b><span>Merchant '+money(due)+' &nbsp; / &nbsp; Recorded '+money(rec)+'</span><span class="gauge"><i style="width:'+100*Math.min(rec,due)/Math.max(1,rec,due)+'%"></i></span></button>'
  }).reverse().join('')
  return '<div class="bridge"><div>'+plot+'</div><div class="targets"><span class="label">SIGNED BANK GAP</span><strong>'+money(r.gap)+'</strong>'+checks+'</div></div>'
+}
+function refundLines(r){
+ const refunds=r.evidence.filter(e=>e.kind==='refund')
+ const items=r.evidence.filter(e=>e.kind==='refund_item_due')
+ if(!items.length&&refunds.length<=1)return ''
+ const index=rows=>new Map(rows.map(e=>[e.reference,e.paise]))
+ const a=index(refunds),b=index(items)
+ if(a.size!==refunds.length||b.size!==items.length)return '<p class="warn">Repeated refund reference. Resolve duplicates before comparing individual amounts.</p>'
+ const amount=n=>n===undefined?'Missing':money(n)
+ return '<h3>Refunds by reference</h3><div class="scroll"><table><thead><tr><th>Reference</th><th>Approved</th><th>Recorded</th><th>Difference</th></tr></thead><tbody class="pairs">'+
+ [...new Set([...a.keys(),...b.keys()])].map(k=>'<tr><td>'+esc(k)+'</td><td>'+amount(b.get(k))+'</td><td>'+amount(a.get(k))+'</td><td class="'+(a.get(k)!==b.get(k)?'warn':'')+'">'+(a.has(k)&&b.has(k)?money(b.get(k)-a.get(k)):'Unverified')+'</td></tr>').join('')+'</tbody></table></div>'
 }
 function graph(r){
  const peers=new Map()
@@ -908,7 +951,7 @@ function graph(r){
  return '<section class="network"><h3>Shared references</h3>'+Array.from(peers,([id,ref])=>'<div><b>'+esc(selected)+'</b><span>'+esc(ref)+'</span><button class="link" data-peer="'+esc(id)+'">'+esc(id)+' ↗</button></div>').join('')+'<small>A shared reference alone cannot establish a duplicate credit.</small></section>'
 }
 function highlight(test){
- document.querySelectorAll('tbody tr').forEach((row,i)=>row.classList.toggle('lit',test(i)))
+ document.querySelectorAll('tbody:not(.pairs) tr').forEach((row,i)=>row.classList.toggle('lit',test(i)))
 }
 function wireEvidence(r){
  document.querySelectorAll('[data-peer]').forEach(b=>b.onclick=()=>selectCase(b.dataset.peer))
@@ -918,7 +961,7 @@ function wireEvidence(r){
   b.onblur=b.onmouseleave=()=>highlight(()=>false)
   b.onclick=()=>{b.onfocus();document.querySelector('.lit')?.scrollIntoView({block:'nearest'})}
  })
- document.querySelectorAll('tbody tr').forEach((tr,i)=>{
+ document.querySelectorAll('tbody:not(.pairs) tr').forEach((tr,i)=>{
   const e=r.evidence[i],lag=(Date.parse(e.observed)-Date.parse(e.occurred))/3600000
   if(lag>0)tr.cells[3].insertAdjacentHTML('beforeend',' <b class="warn">+'+(lag>=1?+lag.toFixed(2)+'h':Math.round(lag*60)+'m')+'</b>')
   tr.onmouseenter=()=>document.querySelectorAll('[data-kind]').forEach(b=>b.classList.toggle('lit',b.dataset.kind===e.kind.replace('_due','')))
@@ -945,7 +988,7 @@ function matches(e,k){
  if(k==='timing')return Date.parse(e.observed)>Date.parse(e.occurred)
  if(k==='linked')return e.also_linked.length>0
  if(k==='net'||k==='gap')return !e.kind.endsWith('_due')&&(k==='gap'||e.kind!=='bank')
- return [k,k+'_due'].includes(e.kind)
+ return [k,k+'_due'].includes(e.kind)||(k==='refund'&&e.kind==='refund_item_due')
 }
 function commands(){
  modal('Workspace commands','<div class="commands">'+[['/','Search queue'],['j','Next case'],['k','Previous case'],['[','Earlier evidence'],[']','Later evidence'],['v','Verify batch'],['m','Toggle matrix'],['l','Session log'],['a','Anomaly plot']].map(([k,t])=>'<button data-key="'+k+'">'+t+' <kbd>'+k+'</kbd></button>').join('')+'</div>')
@@ -1013,7 +1056,7 @@ function flowPanel(r,t){
  const xs=[90,290,490,690]
  const end=missing?490:690
  const path='M90 36 C175 36 205 68 290 68 S405 36 490 36'+(missing?'':' S605 68 690 68')
- const status=r.expected<0?'Net outflow · review offsets manually':missing?'Trace stops at gateway · no bank evidence':r.gap?'Bank gap '+money(r.gap):mismatch?'Bank agrees · merchant totals differ':r.issues.length?'Bank agrees · review flags remain':'Bank and gateway agree'
+ const status=r.expected<0?'Net outflow · review offsets manually':missing?'Trace stops at gateway · no bank evidence':r.gap?'Bank gap '+money(r.gap):r.issues.includes('refund_item_variance')?'Bank agrees · individual refunds differ':mismatch?'Bank agrees · merchant totals differ':r.issues.length?'Bank agrees · review flags remain':'Bank and gateway agree'
  return '<section class="trace"><div class="bar"><b>Settlement trace</b><span class="spacer"></span><button id="motion">Play trace</button></div>'+
  '<svg viewBox="-10 0 800 100" aria-hidden="true"><defs><linearGradient id="thread"><stop stop-color="#70acff"/><stop offset="1" stop-color="'+(r.gap?'#ffbf66':'#66eaca')+'"/></linearGradient></defs>'+
  '<path d="M90 36 C175 36 205 68 290 68 S405 36 490 36 S605 68 690 68" stroke="#7186a5" stroke-dasharray="5 6" fill="none" stroke-width="2"/>'+
@@ -1059,7 +1102,7 @@ function wireFlow(){
 }
 
 // A Razorpay reconciliation collection is gateway evidence only.
-function reconCSV(collection,bankText=''){
+function reconCSV(collection,bankText='',merchantText=''){
  const {items,count,entity}=collection||{}
  if(entity!=='collection'||!Array.isArray(items)||!items.length||count!==items.length)
   throw Error('Expected a Razorpay Settlement Recon collection with a matching count.')
@@ -1095,19 +1138,33 @@ function reconCSV(collection,bankText=''){
    lines.push(['bank-'+(i+1),utrs.get(utr),'bank',utr,n,c,d].join(','))
   })
  }
+ if(merchantText){
+  const rows=merchantText.trim().split(/\r?\n/)
+  if(rows.shift()!=='settlement,kind,reference,paise,observed'||!rows.length)
+   throw Error('Merchant headers must be settlement,kind,reference,paise,observed.')
+  const ids=new Set(items.map(x=>x.settlement_id))
+  rows.forEach((line,i)=>{
+   const [s,k,ref,n,at,...extra]=line.split(',')
+   if(extra.length||!ids.has(s)||!['fee_due','refund_due','refund_item_due'].includes(k)||!valid(ref)||
+      !/^\d+$/.test(n)||!amount(Number(n))||!/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:Z|[+-]\d\d:\d\d)$/.test(at)||!Number.isFinite(Date.parse(at)))
+     throw Error('Unknown settlement or invalid merchant record on line '+(i+2))
+   lines.push(['merchant-'+(i+1),s,k,ref,n,at,at].join(','))
+  })
+ }
  if(lines.length>10001)throw Error('Split the report into smaller, complete settlements.')
  return lines.join('\n')
 }
 $('recon').onclick=()=>{
- modal('Razorpay recon','<p>Use one complete, sanitized Settlement Recon API collection. Only settled INR payments, refunds, transfers and adjustments are supported. Settlement time is used as a proxy for when the gateway data became available.</p><p><label>Recon JSON <input id="rpFile" type="file" accept=".json"></label></p><p><label>Independent bank credits (optional) <input id="bankFile" type="file" accept=".csv"></label></p><p>Bank CSV · utr,paise,occurred,observed<br>Use ISO timestamps with seconds and timezone. Missing credits stay open.</p><p id="rpError" class="warn" role="alert"></p><button id="rpLoad" class="primary">Review records</button>')
+ modal('Razorpay recon','<p>Use one complete, sanitized Settlement Recon API collection. Only settled INR payments, refunds, transfers and adjustments are supported. Settlement time is used as a proxy for when the gateway data became available.</p><p><label>Recon JSON <input id="rpFile" type="file" accept=".json"></label></p><p><label>Independent bank credits (optional) <input id="bankFile" type="file" accept=".csv"></label></p><p>Bank CSV · utr,paise,occurred,observed<br>Use ISO timestamps with seconds and timezone. Missing credits stay open.</p><p><label>Merchant targets <input id="merchantFile" type="file" accept=".csv"></label></p><p>CSV · settlement,kind,reference,paise,observed<br>Include fee_due and refund_due totals, even if zero. For multiple refunds include refund_item_due per refund ID. Missing evidence stays open.</p><p><label><input type="checkbox" id="completeRecon"> I included all pages for these settlements.</label></p><p id="rpError" class="warn" role="alert"></p><button id="rpLoad" class="primary">Review records</button>')
  $('rpLoad').onclick=async()=>{
   try{
-   const file=$('rpFile').files[0],bank=$('bankFile').files[0]
-   if(!file||file.size+(bank?.size||0)>2000000)throw Error('Choose files totaling at most 2 MB.')
-   const data=reconCSV(JSON.parse(await file.text()),bank?await bank.text():'')
+   const file=$('rpFile').files[0],bank=$('bankFile').files[0],merchant=$('merchantFile').files[0]
+   if(!$('completeRecon').checked)throw Error('Confirm the collection is complete. A page count cannot establish this.')
+   if(!file||file.size+(bank?.size||0)+(merchant?.size||0)>2000000)throw Error('Choose files totaling at most 2 MB.')
+   const data=reconCSV(JSON.parse(await file.text()),bank?await bank.text():'',merchant?await merchant.text():'')
    if(hosted&&!confirm('Send normalized records to the hosted service? Use synthetic or anonymized records only. Maximum 2,000 rows.'))return
    $('close').click()
-   await run({data},'Razorpay recon · settlement time proxy'+(bank?' + bank CSV':' · no bank CSV'),true)
+   await run({data},'Razorpay recon · settlement time proxy'+(bank?' + bank CSV':' · no bank CSV')+(merchant?' + merchant CSV':''),true)
   }catch(e){$('rpError').textContent=e instanceof SyntaxError?'Invalid JSON.':e.message}
  }
 }
@@ -1127,7 +1184,7 @@ function story(){
  [shared[0],'Two settlements.','One bank reference.','Two separate credits share a reference. Follow the evidence before deciding whether either belongs elsewhere.','Explore links','Reference check','First credit','Second credit','Shared reference',shared[0].credited,shared[1].credited]]
  const [r,h,h2,copy,cta,title,a,b,out,x,y]=stories[scene]
  const value=scene===2?esc(r.evidence.find(e=>e.kind==='bank').reference):money(scene===0?difference:Math.abs(r.gap))
- return `<section class="hero"><div><div class="label">Settlement investigations · Sample</div><h1>${h}<br><span>${h2}</span></h1><p>${copy}</p><div class="row"><button class="blue" id="inspect">${cta} &nbsp; →</button><button id="batchView">View batch ↗</button></div>
+ return `<section class="hero"><div><div class="label">Settlement investigations · Sample</div><h1>${h}<br><span>${h2}</span></h1><p>${copy}</p><div class="row"><button class="blue" id="inspect">${cta} &nbsp; →</button><button id="batchView">Investigate batch ↗</button></div>
  <button id="startTour"><svg viewBox="0 0 24 24" width="19" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path fill="currentColor" stroke="none" d="M10 7l7 5-7 5z"/></svg>Start guided tour <small>60 sec</small></button></div>
 <canvas id="silk" aria-hidden="true"></canvas>
  <section class="ledger3" aria-label="${title}">
@@ -1257,7 +1314,7 @@ function go(next,scroll=true){
   })
   surface()
  }
- if(page==='overview')coverage()
+ if(page==='overview'){coverage();controllerView()}
  if(page==='connections')connections()
  if(page==='replay'){updateArrival();replay()}
  if(scroll)window.scrollTo?.(0,0)
@@ -1500,4 +1557,186 @@ document.addEventListener('click',e=>{
  if(e.target.closest('button,summary,select,input'))endTour()
 })
 document.addEventListener('keydown',e=>{if(e.key==='Escape')endTour()})
+
+// Read-only batch controller. State belongs to one exact input and one policy version.
+// Keep manual decisions on this device. Never persist the source file or a credential.
+let review=null, running=null
+function resetController(){
+ review=null
+ running=null
+}
+const missingTargets=new Set(['missing_fee_target','missing_refund_target','incomplete_refund_links'])
+const approvedActions=['accept','escalate','reopen']
+function planInvestigation(r,detail){
+ const checks=['Recalculate gateway net','Compare bank credits','Check fee and refund targets']
+ if(r.evidence.some(x=>x.kind==='refund_item_due')||r.evidence.filter(x=>x.kind==='refund').length>1)checks.push('Join approvals by refund reference')
+ if(r.issues.includes('reused_reference'))checks.push('Trace repeated identifiers')
+ const late=r.evidence.filter(e=>e.kind==='bank'&&Date.parse(e.observed)>Date.parse(e.occurred))
+ if(late.length)checks.push('Check delayed bank evidence')
+ const incomplete=r.issues.some(k=>missingTargets.has(k))
+ const candidates=detail.candidates.filter(id=>r.evidence.some(e=>e.row_id===id&&['payment','refund','fee','tax'].includes(e.kind)))
+ const findings=r.issues.map(k=>names[k])
+ const open=r.issues.length>0
+ const tasks=[]
+ if(incomplete)tasks.push('Obtain missing merchant approvals')
+ if(r.issues.includes('awaiting_bank_evidence'))tasks.push('Request the next bank export')
+ if(r.issues.includes('missing_gateway_evidence'))tasks.push('Obtain gateway records')
+ if(r.issues.includes('refund_item_variance'))tasks.push('Compare each refund to its approval')
+ if(r.issues.some(k=>k.includes('conflicting_')))tasks.push('Confirm the authoritative target')
+ if(r.issues.includes('refund_variance'))tasks.push('Confirm the approved refund')
+ if(r.issues.includes('fee_variance'))tasks.push('Check the fee agreement')
+ if(r.issues.includes('reused_reference'))tasks.push('Verify the shared allocation')
+ if(r.issues.includes('amount_mismatch'))tasks.push('Trace the bank difference')
+ if(r.issues.includes('negative_net'))tasks.push('Review outgoing adjustments')
+ const rank=detail.rank||null
+ if(open&&rank)checks.push('Compare fee and refund ratios')
+ return {settlement:r.settlement,open,checks,findings,rank,
+   evidence:r.evidence.map(e=>e.row_id),bankGapPaise:r.gap,
+   outcome:!open?'cleared':r.issues.every(k=>missingTargets.has(k))?'insufficient evidence':'review',
+   next:open?tasks.join(' · ')||'Inspect the source records':late.length?'Late credit reconciled':'All required checks passed',
+   candidate:candidates.length===1&&!incomplete&&r.issues.every(k=>['amount_mismatch','reused_reference','refund_variance','fee_variance'].includes(k))?candidates[0]:null}
+}
+async function batchKey(csv,rows){
+ if(!globalThis.crypto?.subtle)return null
+ const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('ariadne-v2\n'+JSON.stringify(rows.map(r=>r.settlement))+'\n'+csv))
+ return 'ariadne-review-'+Array.from(new Uint8Array(bytes),v=>v.toString(16).padStart(2,'0')).join('')
+}
+function readDecisions(key){
+ if(!key)return []
+ const events=JSON.parse(localStorage.getItem(key)||'[]')
+ if(!Array.isArray(events))throw Error('Invalid decision log')
+ return events.filter(x=>x&&Number.isInteger(x.index)&&approvedActions.includes(x.action)&&Number.isFinite(Date.parse(x.at)))
+}
+function decisionLabel(a){
+ return {accept:'Plan approved',escalate:'Escalated for review',reopen:'Reopened'}[a]||'Awaiting review'
+}
+function controllerExport(){
+ if(!review)return null
+ const decisions=review.events.map(({index,action,at})=>({settlement:state.rows[index]?.settlement,action,at}))
+ return {runAt:review.at,investigationMs:review.elapsed,records:state.records,settlements:state.summary.total,
+  matchRate:state.summary.matched/state.summary.total,reconciliationMs:state.milliseconds,verification:review.verification,scope:'Supplied evidence only. Plan approvals do not change the ledger.',decisions,
+  cleared:review.items.filter(x=>!x.open).map(x=>x.settlement),
+  priorityRequests:requestQueue().map(x=>x.settlement),
+  unresolved:review.items.filter(x=>x.open),checks:review.items.map(x=>({settlement:x.settlement,checks:x.checks,next:x.next}))}
+}
+async function investigateBatch(){
+ if(!state||running||request.exclude||(request.cutoff&&request.cutoff!==state.timeline.at(-1)))return
+ $('error').hidden=true
+ const start=performance.now()
+ const input=state,opts={data:request.data},flag={}
+ running=flag;review=null;controllerView()
+ try{
+  const result=await post('verify',{...opts,rows:input.rows})
+  if(running!==flag)return
+  if(!result.verified)throw Error('Batch verification failed. No cases cleared.')
+  const items=input.rows.map((row,index)=>({...planInvestigation(row,input.details[row.settlement]),index}))
+  const order=(a,b)=>Math.abs(b.bankGapPaise)-Math.abs(a.bankGapPaise)||(a.rank||Infinity)-(b.rank||Infinity)
+  items.sort(order)
+  // Bound speculative work. Only a fully verified rerun can support a recommendation.
+  const candidates=items.filter(x=>x.candidate)
+  for(const x of candidates.slice(0,5)){
+   if(running!==flag)return
+   x.checks.push('Recalculate without one possible duplicate')
+   const hypothetical=await post('investigate',{...opts,exclude:x.candidate})
+   if(running!==flag)return
+   const after=hypothetical.rows.find(r=>r.settlement===x.settlement)
+   if(after&&!after.issues.length&&hypothetical.records===input.records-1&&
+      hypothetical.summary.matched===input.summary.matched+1&&
+      (hypothetical.verified===true||typeof offlinePost==='function'&&auditAmounts({...opts,exclude:x.candidate,rows:hypothetical.rows}))){
+     x.preview={exclude:x.candidate,matched:hypothetical.summary.matched,bankGapPaise:after.gap}
+     x.next='Confirm duplicate import before excluding one copy'
+   }
+  }
+  if(running!==flag)return
+  let key=null,events=[]
+  try{key=await batchKey(opts.data,input.rows);events=readDecisions(key).filter(e=>input.rows[e.index]?.issues.length)}catch{key=null}
+  if(running!==flag)return
+  review={items,events,key,elapsed:Math.round(performance.now()-start),at:new Date().toISOString(),verification:typeof offlinePost==='function'?'Browser amount check':'Python + SQLite'}
+  running=null
+  traceLog('Batch investigation completed')
+  controllerView()
+  renderList()
+ }catch(e){
+  if(running!==flag)return
+  running=null;controllerView()
+  fail(e)
+ }
+}
+function requestQueue(){
+ return review.items.filter(x=>x.outcome==='insufficient evidence'&&x.rank).sort((a,b)=>a.rank-b.rank).slice(0,10)
+}
+// Re-run the same synthetic batch with and without independent merchant records.
+let withheldSample=null
+function sampleComparison(root){
+ if(running||(!sampleMode&&request.data!==withheldSample?.partial))return
+ const full=sampleMode?request.data:withheldSample.full
+ const partial=sampleMode?full.split(/\r?\n/).filter(line=>!line.includes('_due,')).join('\n'):request.data
+ const restore=!sampleMode
+ root.insertAdjacentHTML('beforeend','<div class="contrast"><button id="compareTargets">'+(restore?'Restore 160 merchant records':'Try without merchant targets')+' →</button><small>'+(restore?'Bank evidence is unchanged. Missing targets block clearance.':'Sample experiment · see which cases depend on merchant records.')+'</small></div>')
+ $('compareTargets').onclick=async()=>{
+  withheldSample={full,partial}
+  await run({data:restore?full:partial},restore?'SYNTHETIC SAMPLE':'SYNTHETIC SAMPLE · TARGETS WITHHELD',true,restore)
+  if(request.data!==(restore?full:partial))return
+  go('overview')
+  await investigateBatch()
+ }
+}
+function controllerView(){
+ const root=$('controller')
+ if(request.exclude||(request.cutoff&&request.cutoff!==state.timeline.at(-1))){
+  root.innerHTML='<p class="note">Return to the latest batch and exit previews to run an investigation.</p>';return
+ }
+ if(!review){
+  root.innerHTML='<div class="row between"><div><h2>Investigate the batch</h2><p>Verify each settlement, test up to five duplicate corrections and queue uncertain cases.</p></div><button id="runAgent" class="primary" '+(running?'disabled':'')+'>'+(running?'Verifying records…':'Run investigation →')+'</button></div>'
+  $('runAgent').onclick=investigateBatch
+  sampleComparison(root)
+  return
+ }
+ const open=review.items.filter(x=>x.open),proposals=open.filter(x=>x.preview)
+ const pending=open.filter(x=>!['accept','escalate'].includes(review.events.findLast(e=>e.index===x.index)?.action))
+ const waiting=open.filter(x=>x.outcome==='insufficient evidence')
+ const evidence=waiting.length
+ const priority=requestQueue()
+ root.innerHTML='<div class="row between"><div><div class="label">'+review.verification+' · '+(review.elapsed/1000).toFixed(2)+' s investigation</div><h2>'+ (review.items.length-open.length)+' cleared · '+open.length+' open</h2><p>'+proposals.length+' verified previews · '+evidence+' waiting only for evidence · '+pending.length+' pending decisions</p></div>'+
+ '<div class="row">'+(open.length?'<button id="agentNext" class="primary">'+(pending.length?'Review next':'Inspect open cases')+' →</button>':'')+'<button id="agentExport">Download report</button></div></div>'+
+ (priority.length?'<details id="requests"><summary>Prioritise evidence requests · Isolation Forest</summary><p>Most unusual fee or refund ratios among cases waiting only for merchant targets. Ranking cannot establish an error.</p>'+priority.map(x=>'<button class="agentItem" data-investigation="'+x.index+'"><b>'+esc(x.settlement)+'</b><span>'+esc(x.next)+'</span><small>Batch rank '+x.rank+'</small></button>').join('')+'</details>':'')+
+ '<details id="decisions"><summary>Investigation log · '+review.events.length+' reviewer actions</summary><p>Cases are ordered by absolute bank gap, then by anomaly rank when available. Plan approval never changes a balance.</p>'+
+ review.items.map(x=>'<button class="agentItem" data-investigation="'+x.index+'"><b>'+esc(x.settlement)+'</b><span>'+esc(x.next)+'</span><small>'+(x.open?decisionLabel(review.events.findLast(e=>e.index===x.index)?.action):'Cleared')+'</small></button>').join('')+'</details>'
+ sampleComparison(root)
+ if(open.length)$('agentNext').onclick=()=>selectCase((pending[0]||open[0]).settlement)
+ $('agentExport').onclick=()=>save('investigation.json',JSON.stringify(controllerExport(),null,2))
+ root.querySelectorAll('[data-investigation]').forEach(b=>b.onclick=()=>selectCase(state.rows[b.dataset.investigation].settlement))
+}
+function controllerCase(r){
+ if(!review)return ''
+ const x=review.items.find(y=>y.settlement===r.settlement)
+ const events=review.events.filter(e=>e.index===x.index)
+ const label=x.open?decisionLabel(events.at(-1)?.action):'Automatically cleared'
+ const preview=x.preview?'<p>Excluding '+esc(x.candidate)+' in a verified preview removes the gap and raises matches to '+x.preview.matched+'. Check the import history before changing any record.</p>':''
+ const acted=['accept','escalate'].includes(events.at(-1)?.action)
+ return '<section class="decision"><div class="label">'+label+'</div><h3>'+esc(x.next)+'</h3>'+preview+(x.rank&&x.open?'<p>Anomaly rank '+x.rank+' in this batch · affects review order only</p>':'')+
+ '<details><summary>'+x.checks.length+' checks · '+events.length+' actions</summary><p>'+esc(x.checks.join(' → '))+'</p>'+events.map(e=>'<p>'+date(e.at)+' IST · '+decisionLabel(e.action)+'</p>').join('')+'</details>'+
+ (x.open?'<div class="row">'+(acted?'<button data-decision="reopen">Reopen decision</button>':'<button class="primary" data-decision="accept">Approve plan</button><button data-decision="escalate">Mark for escalation</button>')+'<button id="backToReport">Batch report ↗</button></div><small>Records stay open. No payments or messages are sent. '+(review.key?'Decisions saved in this browser.':'Session only. Export to keep decisions.')+'</small>':'')+'</section>'
+}
+function wireControllerCase(r){
+ if(!review)return
+ const run=review
+ const x=review.items.find(y=>y.settlement===r.settlement)
+ if(!x.open)return
+ $('backToReport').onclick=()=>go('overview')
+ document.querySelectorAll('[data-decision]').forEach(b=>b.onclick=()=>{
+  if(run!==review||selected!==x.settlement||!approvedActions.includes(b.dataset.decision))return
+  const event={at:new Date().toISOString(),index:x.index,action:b.dataset.decision}
+  if(run.key){
+   try{
+    const prior=readDecisions(run.key)
+    if(JSON.stringify(prior)!==JSON.stringify(run.events)){run.events=prior;renderList();fail(Error('Decisions changed in another tab. Review before retrying.'));return}
+    localStorage.setItem(run.key,JSON.stringify([...run.events,event]))
+   }catch{run.key=null}
+  }
+  run.events.push(event)
+  traceLog(decisionLabel(event.action)+' · '+x.settlement)
+  renderList()
+ })
+}
 </script></body></html>

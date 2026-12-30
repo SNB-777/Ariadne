@@ -8,7 +8,7 @@ import json
 
 SIGNS = {"payment": 1, "refund": -1, "fee": -1, "tax": -1, "bank": 0}
 # Optional merchant-side totals are independent assertions, never cash flows.
-SIGNS.update(fee_due=0, refund_due=0, transfer=-1, adjustment_credit=1, adjustment_debit=-1)
+SIGNS.update(refund_item_due=0, fee_due=0, refund_due=0, transfer=-1, adjustment_credit=1, adjustment_debit=-1)
 
 def instant(value):
     dt = datetime.fromisoformat(value)
@@ -86,7 +86,9 @@ def investigate(events, as_of=None):
             issues.add("awaiting_bank_evidence")
         if not any(SIGNS[e.kind] for e in rows):
             issues.add("missing_gateway_evidence")
-        if expected != credited and not issues:
+        if expected != credited and not issues.intersection({
+            "negative_net", "awaiting_bank_evidence", "missing_gateway_evidence"
+        }):
             issues.add("amount_mismatch")
         for kind in ("fee", "refund"):
             due = [e.paise for e in rows if e.kind == kind + "_due"]
@@ -94,6 +96,21 @@ def investigate(events, as_of=None):
                 issues.add("conflicting_" + kind + "_totals")
             elif due and due[0] != sum(e.paise for e in rows if e.kind == kind):
                 issues.add(kind + "_variance")
+        # A bank match does not establish what the merchant authorised.
+        if "missing_gateway_evidence" not in issues:
+            for kind in ("fee", "refund"):
+                if not any(e.kind == kind + "_due" for e in rows):
+                    issues.add("missing_" + kind + "_target")
+        refunds = [e for e in rows if e.kind == "refund"]
+        approvals = [e for e in rows if e.kind == "refund_item_due"]
+        if approvals or len(refunds) > 1:
+            actual = {e.reference: e.paise for e in refunds}
+            authorised = {e.reference: e.paise for e in approvals}
+            if actual.keys() != authorised.keys():
+                issues.add("incomplete_refund_links")
+            if (len(actual) == len(refunds) and len(authorised) == len(approvals)
+                    and any(actual[k] != authorised[k] for k in actual.keys() & authorised.keys())):
+                issues.add("refund_item_variance")
         results.append(dict(settlement=sid, expected=expected, credited=credited,
                             gap=expected-credited, issues=sorted(issues), evidence=evidence))
     return results

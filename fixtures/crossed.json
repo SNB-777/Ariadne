@@ -1,0 +1,54 @@
+{
+  "entity": "collection",
+  "count": 3,
+  "items": [
+    {
+      "settlement_id": "setl_shop",
+      "settlement_utr": "UTR_SHOP",
+      "currency": "INR",
+      "settled": true,
+      "on_hold": false,
+      "created_at": 1796115600,
+      "settled_at": 1796215600,
+      "type": "payment",
+      "entity_id": "pay_01",
+      "amount": 1000000,
+      "fee": 20000,
+      "tax": 0,
+      "credit": 980000,
+      "debit": 0
+    },
+    {
+      "settlement_id": "setl_shop",
+      "settlement_utr": "UTR_SHOP",
+      "currency": "INR",
+      "settled": true,
+      "on_hold": false,
+      "created_at": 1796115600,
+      "settled_at": 1796215600,
+      "type": "refund",
+      "entity_id": "rfnd_a",
+      "amount": 150000,
+      "fee": 0,
+      "tax": 0,
+      "credit": 0,
+      "debit": 150000
+    },
+    {
+      "settlement_id": "setl_shop",
+      "settlement_utr": "UTR_SHOP",
+      "currency": "INR",
+      "settled": true,
+      "on_hold": false,
+      "created_at": 1796115600,
+      "settled_at": 1796215600,
+      "type": "refund",
+      "entity_id": "rfnd_b",
+      "amount": 150000,
+      "fee": 0,
+      "tax": 0,
+      "credit": 0,
+      "debit": 150000
+    }
+  ]
+}

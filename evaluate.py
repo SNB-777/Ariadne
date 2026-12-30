@@ -51,7 +51,9 @@ def evaluate():
     assert {r["settlement"] for r in result["rows"]} == set(labels)
     scores = {}
     for name, decision in [("bank_gap_only",lambda r: r["gap"] != 0),
-                           ("ariadne",lambda r: bool(r["issues"]))]:
+                           # Missing evidence blocks closure, but cannot count as a detected error.
+                           ("ariadne", lambda r: bool(set(r["issues"]) - {
+                               "missing_refund_target","missing_fee_target","incomplete_refund_links"}))]:
         counts = Counter()
         mistakes = []
         for row in result["rows"]:
@@ -67,6 +69,9 @@ def evaluate():
             precision=tp/max(1,tp+counts["FP"]), recall=tp/max(1,tp+counts["FN"]),
             errors=mistakes)
     return dict(settlements=len(labels),records=result["records"],
+                cleared=result["summary"]["matched"],
+                missing_targets_only=sum(bool(r["issues"]) and set(r["issues"]) <= {
+                    "missing_refund_target","missing_fee_target"} for r in result["rows"]),
                 seconds=round(seconds,4),records_per_second=round(result["records"]/seconds),
                 scores=scores)
 

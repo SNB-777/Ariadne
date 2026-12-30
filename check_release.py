@@ -28,6 +28,15 @@ async def check():
     adapter+='console.log(reconCSV(require("./fixtures/razorpay-docs.json")))'
     imported=subprocess.check_output(["node","-"],input=adapter.encode()).decode()
     sets.append({"data":imported})
+    convert=adapter.split("console.log")[0]+"""
+    const fs=require('fs')
+    console.log(reconCSV(require('./fixtures/crossed.json'),
+      fs.readFileSync('fixtures/bank.csv','utf8'),fs.readFileSync('fixtures/targets.csv','utf8')))
+    """
+    crossed=subprocess.check_output(["node","-"],input=convert.encode()).decode()
+    assert (await post("/investigate",dict(data=crossed)))["rows"][0]["issues"]==["refund_item_variance"]
+    sets.append({"data":crossed})
+    sets.append({"data":"\n".join(line for line in crossed.splitlines() if not line.startswith("merchant-"))})
     code=js.split("const $=id=>")[0]+"""
     const batches=JSON.parse(process.argv[2])
     console.log(JSON.stringify(batches.map(params=>{
@@ -45,7 +54,7 @@ async def check():
         live=await post("/investigate",{"data":data,**args})
         assert live["summary"]==offline["summary"] and live["rows"]==offline["rows"]
         assert (await post("/verify",{"data":data,"rows":offline["rows"],**args}))["verified"]
-        print("Verified","Razorpay docs" if "data" in args else args,live["summary"]["matched"],"/",len(live["rows"]))
+        print("Verified","Recon import" if "data" in args else args,live["summary"]["matched"],"/",len(live["rows"]))
     assert (await post("/ask",dict(question="which references repeat?")))["tool"]=="linked"
 
 asyncio.run(check())

@@ -3,7 +3,7 @@ const fmt=new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR'})
 const money=n=>fmt.format(n/100)
 const date=s=>new Date(s).toLocaleString('en-IN',{timeZone:'Asia/Kolkata',day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',hour12:false})
 const esc=x=>String(x).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
-const names={negative_net:'Net outflow · manual review',fee_variance:'Fee variance',refund_variance:'Refund variance',reused_reference:'Shared reference',amount_mismatch:'Amount mismatch',awaiting_bank_evidence:'Awaiting bank evidence',missing_gateway_evidence:'Missing gateway records',conflicting_fee_totals:'Conflicting fee totals',conflicting_refund_totals:'Conflicting refund totals'}
+const names={missing_fee_target:'Missing fee target',missing_refund_target:'Missing refund target',incomplete_refund_links:'Missing refund links',refund_item_variance:'Refund line mismatch',negative_net:'Net outflow · manual review',fee_variance:'Fee variance',refund_variance:'Refund variance',reused_reference:'Shared reference',amount_mismatch:'Amount mismatch',awaiting_bank_evidence:'Awaiting bank evidence',missing_gateway_evidence:'Missing gateway records',conflicting_fee_totals:'Conflicting fee totals',conflicting_refund_totals:'Conflicting refund totals'}
 const status=r=>r.issues.map(k=>names[k]).join(' · ')||'Matched'
 let hosted=false, aiReady=true, suggestions=[]
 let state, request, source, selected, sequence=0, priorFilter
@@ -26,6 +26,7 @@ async function run(options,label=source,reset=false,isSample=false){
   const data=await post('investigate',options)
   if(seq!==sequence)return
   state=data;request=options;source=label
+  resetController()
   if(reset){priorFilter=null;sampleMode=isSample;selected=isSample?sampleIds[0]:null;$('search').value='';$('list').scrollTop=0}
   $('retry').hidden=true
   $('main').hidden=false
@@ -120,7 +121,7 @@ function renderCase(r){
   return '<strong class="varianceLabel">'+money(Math.abs(delta))+(delta>0?' below ':' above ')+k+' target</strong>'
  }).join('')
  $('case').innerHTML='<div class="bar"><h2>'+status(r)+'</h2><small>'+esc(selected)+'</small>'+variance+'<span class="spacer"></span><small>'+r.evidence.length+' records</small></div>'+
- flowPanel(r,t)+bridge(r,t)+graph(r)+
+ controllerCase(r)+flowPanel(r,t)+bridge(r,t)+refundLines(r)+graph(r)+
  '<h3>Rule findings</h3><div class="note">'+d.notes.map(x=>'<p>'+x+'</p>').join('')+
  (!request.exclude?d.candidates.map((id,i)=>'<button class="primary candidate" data-i="'+i+'">Preview excluding '+esc(id)+' →</button>').join(' '):'')+'</div>'+
  (d.rank?'<small>Isolation Forest · #'+d.rank+' by unusual fee and refund ratios. Ranking only, no effect on closure.</small>':'')+
@@ -129,6 +130,7 @@ function renderCase(r){
  '<div class="bar details"><h3>Source records</h3><span class="spacer"></span><small>Times in IST</small></div>'+
  '<div class="scroll"><table><thead><tr><th>Event / Row</th><th>Reference</th><th>Occurred</th><th>Observed</th><th>Amount</th></tr></thead><tbody>'+
  r.evidence.map(e=>'<tr class="'+(e.also_linked.length?'highlight':'')+'"><td>'+e.kind.replace('_due',' target')+'<br><small>'+esc(e.row_id)+'</small></td><td>'+esc(e.reference)+(e.also_linked.length?'<br><small>Also '+esc(e.also_linked.join(', '))+'</small>':'')+'</td><td>'+date(e.occurred)+'</td><td>'+date(e.observed)+'</td><td>'+money(e.paise)+'</td></tr>').join('')+'</tbody></table></div>'
+ wireControllerCase(r)
  document.querySelectorAll('.candidate').forEach((b,i)=>b.onclick=()=>{priorFilter=$('filter').value;run({...request,exclude:d.candidates[i]})})
  if(suggestions.length){
   const block=document.createElement('div')
@@ -160,7 +162,7 @@ function renderCase(r){
      risk:()=> 'Fee and refund shares of gross payments are compared across the batch. '+(d.rank?'Anomaly rank '+d.rank+'. This is not a fraud probability.':'Not enough comparable data.'),
      unknown:()=> 'Try “How does this add up?”, “Which references repeat?” or “What should I check next?”'
     }
-    for(const k of ['fee','refund']) actions[k]=()=> 'Recorded '+k+': '+money(t[k]||0)+'. '+(t[k+'_due']===undefined?'No expected total supplied.':r.issues.includes('conflicting_'+k+'_totals')?'Conflicting expectations. Review required.':'Merchant total '+money(t[k+'_due'])+'. Difference '+money(t[k+'_due']-(t[k]||0))+'.')
+    for(const k of ['fee','refund']) actions[k]=()=> 'Recorded '+k+': '+money(t[k]||0)+'. '+(t[k+'_due']===undefined?'No expected total supplied.':r.issues.includes('conflicting_'+k+'_totals')?'Conflicting expectations. Review required.':'Merchant total '+money(t[k+'_due'])+'. Difference '+money(t[k+'_due']-(t[k]||0))+'.')+(k==='refund'&&r.issues.includes('refund_item_variance')?' Individual approvals differ. Check the comparison by reference.':'')
     const checks=relevantChecks(question,res.checks||[res.tool])
     highlight(i=>checks.some(k=>matches(r.evidence[i],k)))
     const labels={refund:'Refund comparison',fee:'Fee comparison',gap:'Bank reconciliation',risk:'Anomaly ranking',timing:'Observation delays',linked:'Linked references',action:'Next step',unknown:'Try another question'}
@@ -182,8 +184,8 @@ function save(name,data){
  const url=URL.createObjectURL(new Blob([data],{type:'application/octet-stream'}))
  const a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),5000)
 }
-$('download').onclick=()=>save('evidence.json',JSON.stringify({source,...state},null,2))
-$('format').onclick=()=>{modal('CSV format','<p>One merchant per file. Provide row_id, settlement, kind, reference, paise, occurred, observed. Timestamps need an offset. Each row ID must be unique.</p><p>Use payment, fee, tax, refund, transfer, adjustment_credit, adjustment_debit and bank. Optional fee_due and refund_due are single merchant totals per settlement. All amounts are unsigned integer paise.</p><p>Only import synthetic or anonymized data. '+(hosted?'The hosted Python server processes up to 2,000 rows in memory.':'The local app processes your file in memory.')+'</p><button id="template">Sample CSV</button>');$('template').onclick=async()=>save('example.csv',(await (await fetch('/example')).json()).data)}
+$('download').onclick=()=>save('evidence.json',JSON.stringify({source,...state,investigation:controllerExport()},null,2))
+$('format').onclick=()=>{modal('CSV format','<p>One merchant per file. Provide row_id, settlement, kind, reference, paise, occurred, observed. Timestamps need an offset. Each row ID must be unique.</p><p>Use payment, fee, tax, refund, transfer, adjustment_credit, adjustment_debit and bank. Supply one fee_due and refund_due per settlement, including zero. For multiple refunds, add refund_item_due for each refund reference. Missing targets stay open. All amounts are unsigned integer paise.</p><p>Only import synthetic or anonymized data. '+(hosted?'The hosted Python server processes up to 2,000 rows in memory.':'The local app processes your file in memory.')+'</p><button id="template">Sample CSV</button>');$('template').onclick=async()=>save('example.csv',(await (await fetch('/example')).json()).data)}
 $('import').onclick=()=>$('upload').click()
 $('upload').onchange=async e=>{
  const file=e.target.files[0];if(!file)return
