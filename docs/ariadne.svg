@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="330" viewBox="0 0 1200 330" role="img" aria-labelledby="t d">
+<title id="t">Ariadne · AI Finance Controller</title>
+<desc id="d">A single thread connects three layers of settlement evidence.</desc>
+<defs>
+ <linearGradient id="paper" x2="1" y2="1"><stop stop-color="#0a523f"/><stop offset="1" stop-color="#042e27"/></linearGradient>
+ <linearGradient id="page" x2=".8" y2="1"><stop stop-color="#fffdf0"/><stop offset="1" stop-color="#f3deb1"/></linearGradient>
+ <path id="leaf" d="M762 101 Q745 92 767 84 L927 24 Q941 19 957 25 L1112 87 Q1127 95 1109 103 L945 166 Q931 171 918 165Z"/>
+</defs>
+<rect width="1200" height="330" fill="url(#paper)" rx="18"/>
+<g fill="#fff6de">
+<text x="57" y="57" font-family="Arial,sans-serif" font-size="17" font-weight="700" letter-spacing="3">RAZORPAY AI BUILDATHON 2026 · TRACK 04</text>
+<text x="49" y="194" font-size="146" font-family="Georgia,serif" font-weight="bold" letter-spacing="-5">Ariadne</text>
+<text x="59" y="259" font-size="32" font-family="Arial,sans-serif">Settlement investigations for merchants</text>
+</g>
+<g stroke-linejoin="round">
+<use href="#leaf" y="131" fill="#00241d" stroke="#00241d" stroke-width="10"/>
+<use href="#leaf" y="122" fill="#32826b" stroke="#9cc1a5" stroke-width="2"/>
+<use href="#leaf" y="71" fill="#063b31" stroke="#063b31" stroke-width="9"/>
+<use href="#leaf" y="61" fill="#a7cfb6" stroke="#d7edd3" stroke-width="2"/>
+<use href="#leaf" y="10" fill="#cfaa70" stroke="#cfaa70" stroke-width="5"/>
+<use href="#leaf" fill="url(#page)" stroke="#fff6de" stroke-width="2"/>
+</g>
+<g fill="none" stroke-linecap="round" stroke-width="8" stroke="#164d3d">
+<path d="M835 83 l103 -40 M866 96 l103 -40 M928 121 l103 -40"/>
+<path d="M897 109 L1000 69 Q1017 62 1033 69 L1134 110 Q1153 118 1153 135 V225 Q1153 242 1131 250 L991 304 Q965 314 940 304 L729 221 Q693 207 672 207 H603" stroke="#ff853f"/>
+</g>
+<circle cx="600" cy="207" r="10" fill="#ff853f"/><circle cx="897" cy="109" r="9" fill="#ff853f"/>
+</svg>

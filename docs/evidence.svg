@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="243" viewBox="0 0 1200 243" role="img" aria-labelledby="t d">
+<title id="t">The missing evidence regression</title>
+<desc id="d">Before the fix, removing merchant targets raised matches from 64 to 71. Now zero pass without targets. Restoring evidence restores 64 matches.</desc>
+<style>
+@media (prefers-reduced-motion:no-preference) {
+#trace {stroke-dasharray:65 1100;animation:move 4.8s ease-in-out infinite}
+@keyframes move {from{stroke-dashoffset:80}to{stroke-dashoffset:-1050}}
+}
+</style>
+<rect width="1200" height="243" rx="16" fill="#fff6df"/>
+<g font-family="Arial,sans-serif" fill="#123d32" text-anchor="middle">
+<g font-size="23" font-weight="bold"><text x="203" y="47">Full evidence</text><text x="600" y="47">160 targets removed</text><text x="997" y="47">Targets restored</text></g>
+<path d="M203 83H997" stroke="#bbb99d" stroke-width="4"/>
+<path id="trace" d="M203 83H997" stroke="#dc5318" stroke-width="5" fill="none"/>
+<g fill="#0b503f"><circle cx="203" cy="83" r="10"/><circle cx="600" cy="83" r="10" fill="#dc5318"/><circle cx="997" cy="83" r="10"/></g>
+<g font-size="45" font-weight="bold"><text x="203" y="155">64 / 80</text><text x="600" y="155">0 / 80</text><text x="997" y="155">64 / 80</text></g>
+<g font-size="22"><text x="203" y="202">settlements cleared</text><text x="600" y="202" fill="#a43913">Previously 71 cleared</text><text x="997" y="202">settlements cleared</text></g>
+</g></svg>
