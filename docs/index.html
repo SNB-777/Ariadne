@@ -149,14 +149,14 @@ article>.bar{flex-wrap:wrap}
 .prompts{display:flex;flex-wrap:wrap;gap:5px;margin-top:10px}.prompts button{font-size:12px;padding:5px 8px;color:#1e40af}
 .commands{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .hero{display:grid;grid-template-columns:1fr 1.18fr;align-items:center;gap:4.5%;min-height:430px;padding:6px 0 24px}
-.hero h1{font-size:clamp(42px,4.1vw,65px);letter-spacing:-.065em;margin:21px 0 20px}
+.hero h1{font-size:clamp(42px,4.1vw,65px);letter-spacing:-.065em;margin:24px 0 16px}
 .hero h1 span,.accent{color:#1d54dc}
-.hero p{font-size:18px;max-width:440px;margin-bottom:26px}
+.hero p{font-size:18px;max-width:456px;margin-bottom:24px}
 .hero .label:before{content:'';display:inline-block;width:26px;border-bottom:2px solid;vertical-align:middle;margin-right:12px}
 .ink{background:radial-gradient(ellipse at 68% 38%,#153969,transparent 64%),#091933;color:white;border-radius:17px;overflow:hidden;position:relative;isolation:isolate}
 .ink:before{content:'';position:absolute;inset:0;background:radial-gradient(#97c5ff32 1px,transparent 1px) 0 0/17px 17px;z-index:-1;mask-image:linear-gradient(transparent,#000 22%,#000 80%,transparent)}
 .journey{display:grid;grid-template-columns:repeat(3,1fr);border-block:1px solid #d7dfec}
-.journey button{display:flex;align-items:center;gap:16px;text-align:left;border-radius:0;padding:18px 20px}
+.journey button{display:flex;align-items:center;gap:16px;text-align:left;border-radius:0;padding:16px 24px}
 .journey button+button{border-left:1px solid #d7dfec}
 .journey .on{background:#edf3ff;box-shadow:inset 0 3px #285ced}
 .journey b{display:block;font-size:16px;letter-spacing:-.3px}
@@ -171,10 +171,10 @@ article>.bar{flex-wrap:wrap}
 .key{font-size:13px;display:flex;gap:14px;flex-wrap:wrap}
 .key span:before{content:'';display:inline-block;width:9px;height:9px;background:var(--c);border-radius:2px;margin-right:6px}
 #shell{overflow-x:clip}
-.hero{min-height:clamp(455px,60vh,620px);isolation:isolate;position:relative;padding:38px 0 54px}
+.hero{min-height:clamp(455px,60vh,620px);isolation:isolate;position:relative;padding:40px 0 56px}
 main:has(.hero){padding-top:0}
 .hero:before,#silk{position:absolute;top:0;left:50%;transform:translateX(-50%);width:100vw;height:100%;z-index:-1;pointer-events:none}
-.hero:before{content:'';background:radial-gradient(ellipse 45% 78% at 78% 55%,#c6dafb 0%,transparent 99%),linear-gradient(105deg,#fbfcff,#eaf2ff)}
+.hero:before{content:'';background:radial-gradient(ellipse 33% 65% at 85% 64%,#90efe438,transparent),radial-gradient(ellipse 46% 82% at 74% 38%,#c5d9fc,transparent),linear-gradient(105deg,#fbfcff,#eaf2ff)}
 #silk{mask-image:linear-gradient(90deg,transparent 15%,#0001 36%,#000 55%)}
 .hero>div:first-of-type{z-index:1}
 .hero h1{font-size:clamp(42px,4.45vw,68px);font-weight:670;letter-spacing:-.06em}
@@ -201,7 +201,13 @@ main:has(.hero){padding-top:0}
 @media(max-width:960px){#silk{mask-image:linear-gradient(transparent 32%,black 58%,black 91%,transparent)}}
 @media(max-width:590px){.sheet{padding-bottom:76px}.stamp{right:4px}.stamp strong{font-size:19px}.stamp small{letter-spacing:.02em}}
 [hidden]{display:none!important}
-:root{--ink:#101e37;--blue:#2056de}
+:root{--ink:#101e37;--blue:#2056de;--panel-gap:24px;--section-size:22px}
+@media(max-width:850px){:root{--panel-gap:16px;--section-size:20px}}
+@media(min-width:1051px){
+ #metrics .metric strong{font-size:clamp(24px,2.1vw,32px);line-height:1.25;margin:4px 0}
+ #metrics .metric .label{font-size:12px}
+ #metrics .metric small{font-size:13px}
+}
 body{background:#f6f8fc}
 .wrap{width:min(1260px,92%)}
 .row,footer{display:flex;align-items:center;gap:12px}
@@ -215,17 +221,17 @@ footer,.between{justify-content:space-between}
 .hero p,#coverage p,#connections>div>p{color:#50617b}
 .hero button{font-size:15px}
 .hero .blue,.hero .blue:hover,#review,#arrive{color:white;background:#2056de;border-radius:8px}
-.hero .blue{padding:14px 22px;box-shadow:0 4px 7px #1746bd1f}
+.hero .blue{padding:14px 24px;box-shadow:0 4px 7px #1746bd1f}
 .hero .blue:hover,#review:hover,#arrive:hover{background:#103bb3}
-.journey button{padding:18px 20px}
-#workspace{padding:14px 0}
+.journey button{padding:16px 24px}
+#workspace{padding:16px 0}
 #source{color:var(--blue)}
-.title{margin-bottom:22px}
-.title h1{font-size:clamp(28px,3vw,44px);letter-spacing:-.05em}
+.title{margin:16px 0 24px}
+.title h1{font-size:clamp(28px,3vw,40px);letter-spacing:-.05em}
 #metrics{padding:20px 0;border-radius:14px}
-.panels{display:grid;grid-template-columns:1.25fr 1fr;gap:20px;margin-top:20px}
+.panels{display:grid;grid-template-columns:1.25fr 1fr;gap:var(--panel-gap);margin-top:var(--panel-gap)}
 .panel,.map section{min-width:0}
-.panel h2,.ink h2{font-size:22px;letter-spacing:-.04em}
+.panel h2,.ink h2{font-size:var(--section-size);letter-spacing:-.03em}
 #coverage p{margin-top:14px}
 .dots{max-height:300px;overflow:auto;padding:4px}
 .dots button{padding:0;background:#3870e9}
@@ -268,7 +274,7 @@ footer,.between{justify-content:space-between}
  .hero .label{font-size:10px}
  .hero .row,.row{gap:7px}
  .panel{padding:16px}
- .panel h2,.ink h2{font-size:19px}
+ .panel h2,.ink h2{font-size:18px}
  .dots{grid-template-columns:repeat(10,1fr)}
  footer,#connections>.row{flex-direction:column;align-items:flex-start}
  #group{max-width:100%}
@@ -396,35 +402,23 @@ header{
 #startTour{margin:18px 0 0;display:inline-flex;align-items:center;gap:8px;padding:7px 0;color:#1c4dc4;font-size:14px}
 #startTour:hover{background:none;text-decoration:underline}
 #startTour small{color:#526784;font-size:12px;font-weight:500;padding-left:8px;border-left:1px solid #cbd6e4}
-.guiding{padding-bottom: min(48vh,360px)}
-.tourFocus{outline:3px solid #265df2!important;outline-offset:4px;box-shadow:0 0 0 9px #497aff22!important;border-radius:8px}
-#coach{position:fixed;z-index:20;bottom:20px;right:max(20px,calc(50% - 630px));width:min(406px,calc(100% - 24px));max-height:44dvh;overflow:auto;border-radius:17px;color:white;background:linear-gradient(115deg,#153a75,#091b3b);border:1px solid #395787;box-shadow:0 12px 44px #0a1e4940;padding:16px 21px 20px}
-#stepCount{color:#8bf6dd;font:600 12px/1.4 Consolas,monospace;letter-spacing:.07em}
-#coach h2{font-size:21px;line-height:1.2;margin:10px 0 6px;outline:none}
-#coach p{margin:0 0 16px;color:#e1ecff;font-size:14px}
-#coach button{background:transparent;border-color:#637da8;color:white;padding:7px 13px}
-#coach button:hover{background:#244779}
-#coach #skipTour{border:none;padding:5px;color:#d1e0ff}
-#coach #stepNext{background:#fff;color:#153d9e}
-#coach #stepNext:hover{background:#dcf1ff}
-@media(max-width:600px){#coach{right:12px;bottom:10px;padding:10px 14px 14px}#coach h2{font-size:18px;margin:5px 0}#coach p{font-size:13px;margin-bottom:10px}}
-.scroll.tourFocus tbody tr:not(.tourRecord){display:none}
-.scroll.tourFocus .tourRecord{background:#eaf2ff;color:#113b88}
-.scroll.tourFocus td:last-child{font-weight:700}
+.scroll.refundOnly tbody tr:not(.tourRecord){display:none}
+.scroll.refundOnly .tourRecord{background:#eaf2ff;color:#113b88}
+.scroll.refundOnly td:last-child{font-weight:700}
 @media(max-width:780px){
- .scroll.tourFocus :is(th,td):nth-child(n+2):nth-child(-n+4){display:none}
- .scroll.tourFocus table{font-size:12px}
+ .scroll.refundOnly :is(th,td):nth-child(n+2):nth-child(-n+4){display:none}
+ .scroll.refundOnly table{font-size:12px}
 }
 @media(max-height:520px){
  .guiding header{position:static}
- #coach{bottom:6px;max-height:45dvh}
+
 }
-#controller,.decision{border:1px solid #c5d8ef;background:linear-gradient(108deg,#fff 20%,#edf5ff);border-radius:13px;padding:19px 23px;overflow-wrap:anywhere;margin-top:18px}
+#controller,.decision{border:1px solid #c5d8ef;background:linear-gradient(108deg,#fff 20%,#edf5ff);border-radius:13px;padding:16px var(--panel-gap);overflow-wrap:anywhere;margin-top:var(--panel-gap)}
 .decision{margin:14px 0;padding:16px 18px}
 #controller .row,.decision .row{flex-wrap:wrap;gap:10px}
 #controller p,.decision p{color:#455e7a;margin-top:5px;font-size:14px}
 #controller .label,.decision .label{color:#1e5ca5;margin-bottom:6px}
-#controller h2{font-size:21px;letter-spacing:-.03em}
+#controller h2{font-size:var(--section-size);letter-spacing:-.03em}
 #controller details,.decision details{margin:10px 0 3px}
 #controller summary,.decision summary{font-size:14px;color:#174e99;cursor:pointer;font-weight:600}
 #controller details[open]{max-height:340px;overflow:auto}
@@ -450,8 +444,8 @@ header{
 .explainRank{margin-top:15px}
 .explainRank p{margin:8px 0}
 .explainRank small{display:block}
-#coach .bar{flex-wrap:wrap;gap:5px}
-#coach #stepCount{font-size:11px}
+
+
 #question{min-width:0}
 @media(max-width:1180px){#guideMenu span{display:none}#guideMenu{padding:5px}#guideMenu svg{width:21px;height:21px}}
 @media(min-width:941px) and (max-width:1020px){#top button,#files summary,#question{padding-inline:7px}.mast{gap:4px;padding-inline:8px}}
@@ -493,7 +487,7 @@ header{
  .reportItem{padding:9px 0}
 }
 
-.guiding #startTour{visibility:hidden}
+.guiding #startTour{display:none}
 
 .reportPaper .scroll{margin:0 0 16px}
 @media print{
@@ -506,6 +500,45 @@ header{
 .reportHelp summary{cursor:pointer;font-weight:600;color:#194fc4}
 .reportHelp p{margin:8px 0;max-width:78ch}
 @media print{.reportHelp{display:none}}
+
+/* The guide leaves the real control exposed through a rounded window. */
+.guiding{padding-bottom:55dvh;overflow-anchor:none}
+.guiding header{position:static}
+#veil,#spot,#pointer,#coach{position:fixed}
+#veil{inset:0;z-index:30;background:rgb(9 23 49 / 42%);backdrop-filter:blur(4px) saturate(.72);-webkit-backdrop-filter:blur(4px) saturate(.72)}
+#spot{z-index:31;border:2px solid #f8fcff;border-radius:14px;box-shadow:0 0 0 3px #2d6afa,0 0 0 8px #a4ceff42;pointer-events:none}
+#coach{z-index:32;width:min(360px,calc(100% - 32px));max-height:calc(100dvh - 32px);overflow:auto;overscroll-behavior:contain;
+ padding:20px 24px;border:1px solid #ffffffeb;border-radius:20px;color:#0a2147;
+ background:linear-gradient(125deg,#fff 60%,#edf5ff);box-shadow:0 16px 60px #04163442,0 2px 8px #091c4121}
+#coach .bar{gap:8px}
+#stepCount{color:#2056c4;font:600 12px/1.4 Consolas,monospace;letter-spacing:.06em}
+#coach h2{font-size:var(--section-size);line-height:1.18;letter-spacing:-.035em;margin:12px 0 8px;outline:none}
+#coach p{color:#405471;line-height:1.5;font-size:15px;margin:0 0 16px}
+#coach button{min-height:40px;padding:8px 14px;border-radius:10px}
+#coach #skipTour,#coach #stepBack,#coach #shortTour{background:transparent;border:0;padding:4px;color:#445c7d;font-size:13px}
+#coach #skipTour{min-height:32px}
+#coach :is(#skipTour,#stepBack,#shortTour):hover{color:#1545bd;text-decoration:underline}
+#coach #stepNext{background:#1d54dc;border-color:#1d54dc;color:white}
+#coach #stepNext:hover{background:#103ca7}
+#tourProgress{height:4px;border-radius:8px;background:#dde6f7;margin:0 0 8px}
+#tourProgress i{display:block;height:100%;background:linear-gradient(90deg,#2056de,#227aff 65%,#069d95);border-radius:inherit;transition:width .25s}
+#pointer{z-index:33;pointer-events:none;width:16px;height:16px;background:#fff;transform:translate(-50%,-50%) rotate(45deg);border-radius:3px}
+#coach .bar:last-child{flex-wrap:wrap}
+#coach button:focus-visible,.tourFocus :focus-visible{outline:3px solid #5388ff;outline-offset:2px}
+.guiding :is(#inspect,#review,#arrive,#runAgent,#agentNext,#openReport).tourFocus{box-shadow:0 0 0 3px #fff,0 0 0 5px #2862de}
+.guiding .tourFocus:is(.target,.item){outline:3px solid #225ae5;outline-offset:2px}
+.guiding #list.grid{padding:8px}
+@media(max-width:670px),(max-height:600px){
+ #coach{padding:14px 16px;border-radius:16px}
+ #coach h2{font-size:19px;margin:6px 0}
+ #coach p{font-size:14px;margin-bottom:10px}
+ #coach #stepCount{font-size:11px}
+ #coach button{padding-inline:10px;font-size:13px}
+ #tourProgress{margin-bottom:4px}
+}
+@media(max-height:490px){#coach{max-height:49dvh}}
+@media(prefers-reduced-transparency:reduce){#veil{backdrop-filter:none;background:#0c20428c}}
+@media print{#coach,#veil,#spot,#pointer{display:none!important}.guiding{padding-bottom:0}}
 </style></head>
 <body id="shell">
 <header><div class="mast">
@@ -569,10 +602,14 @@ header{
 </div>
 <footer><span id="processing">Offline · Rule checks only · Amounts in INR · No money movement</span><span id="mode"></span></footer>
 </div></main>
+<div id="veil" hidden aria-hidden="true"></div>
+<div id="spot" hidden aria-hidden="true"></div>
+<div id="pointer" hidden aria-hidden="true"></div>
 <section id="coach" hidden aria-label="Guided investigation">
+  <div id="tourProgress" aria-hidden="true"><i></i></div>
   <div class="bar"><b id="stepCount"></b><span class="spacer"></span><button id="skipTour">Skip tour</button></div>
   <div aria-live="polite"><h2 id="tipTitle" tabindex="-1"></h2><p id="tipBody"></p></div>
-  <div class="bar"><button id="stepBack">Back</button><span class="spacer"></span><button id="stepNext" class="primary">Next →</button></div>
+  <div class="bar"><button id="stepBack">← Back</button><button id="shortTour" hidden>Batch only</button><span class="spacer"></span><button id="stepNext" class="primary">Next →</button></div>
 </section>
 <section id="statement" aria-labelledby="reportTitle" hidden></section>
 <dialog aria-labelledby="dialogTitle"><button id="close">Close</button><div id="message"></div></dialog>
@@ -805,7 +842,7 @@ function renderList(){
    const tone=!r.issues.length?'clear':r.gap?'gap':'flag'
    const caption=filter==='risk'?'Anomaly rank':key?key+' variance':!r.issues.length?'Bank credit':'Bank gap'
    const amount=value||money(!r.issues.length?r.credited:r.gap)
-   return `<button class="item ${tone} ${r.settlement===selected?'active':''}" data-index="${i}" aria-pressed="${r.settlement===selected}">
+   return `<button class="item ${tone} ${r.settlement===selected?'active':''}" data-index="${i}" data-settlement="${esc(r.settlement)}" aria-pressed="${r.settlement===selected}">
     <span class="cardStatus">${label}</span><strong>${amount}</strong><small>${caption}</small>
     <span class="cardMeta">${date(r.evidence[0].occurred)} IST <b aria-hidden="true">↗</b></span></button>`
   }
@@ -1529,7 +1566,7 @@ document.addEventListener('focusin',e=>{
 // Walk through the real sample. Context help never imports files or replaces a user's batch.
 let tourIndex=-1,tourBusy=false,activeSteps=[],tourSession=0,welcomeChecked=false
 const promptText='Which refund amount differs from the merchant target?'
-const seenKey='ariadne-guide-v3'
+const seenKey='ariadne-guide-v4'
 function welcomeTour(){
  if(welcomeChecked||!sampleMode||typeof document.body==='undefined')return
  welcomeChecked=true
@@ -1537,26 +1574,29 @@ function welcomeTour(){
  startTour()
 }
 const tourSteps=[
- ['#inspect','Why check a matching deposit?','Ariadne compares the payment ledger, bank credits and merchant approvals. Select Review refund to find the ₹500 difference.','Review refund',()=>selectCase(sampleIds[0])],
- ['.target[data-kind="refund"]','Compare the two amounts','The bank matches the gateway. Select the refund comparison to see which records disagree.','Show records'],
- ['#case .scroll','Read the source rows','The merchant approved ₹2,000. The ledger shows ₹1,500. These rows explain the difference, but cannot prove what the customer received.','Try a question'],
- ['#ask','Ask about this settlement','We filled in a refund question. Edit it or press Ask. The app calculates the answer from the selected records.','Ask'],
- ['#answer','Check the answer','Look for the recorded amount and merchant target. Next, check the entire batch for exceptions.','See overview',()=>go('overview')],
+ ['#inspect','Why flag a matching deposit?','The bank deposit matches. Select Review refund to compare what the merchant approved with what the ledger shows.','Start review →',()=>selectCase(sampleIds[0])],
+ ['.target[data-kind="refund"]','Compare the two amounts','Select the highlighted refund to trace both amounts back to their source rows.','Show records'],
+ ['#case .scroll','₹500 needs review','The target is ₹2,000. The recorded refund is ₹1,500. We still need proof of what the customer received.','Try a question'],
+ ['#ask','Ask about this settlement','Edit the question or press Ask. Ariadne calculates the difference using these records.','Ask'],
+ ['#answer','Check the answer','Compare the answer with both source amounts. Next, see how often a bank match hides a discrepancy.','See overview',()=>go('overview')],
  ['#review','Find exceptions across the batch','64 of 80 settlements match. Nine of the 16 open cases have no bank gap. Select Review cases to open the matrix.','Open matrix',()=>{
   $('review').onclick()
   if(!matrix)$('matrix').onclick()
  }],
- ['#cases aside .bar','Scan the case matrix','Each card shows one settlement. Use the filter to narrow the queue or select a card to see the evidence. Next, trace a repeated reference.','Connections',()=>{cluster=0;go('connections')}],
- ['.branches','Follow a shared reference','Choose either amount to inspect its source. Two credits share an identifier. Check their allocation before assuming a duplicate.','Replay a delay',()=>launch(3)],
- ['#arrive','When did the bank record arrive?','The credit is absent at this point in time. Select Show arrival to advance one observation.','Show arrival',()=>move(Number($('clock').value)+1)],
- ['#moment','A late credit closes the gap','The bank entry is now visible. The settlement matches without moving money. Return to the latest records for a full investigation.','Latest batch',async()=>{
+ ['#list .guideCredit','Two credits, one reference','Select the highlighted shared reference to trace the credits behind it.','Trace credits →',()=>{
+  cluster=linkedGroups(state.rows).findIndex(g=>g.some(({r,e})=>r.settlement===sampleIds[2]&&e.kind==='bank'))
+  go('connections')
+ }],
+ ['.branches','Compare the credits','Select the other amount. Both credits use the same reference, so check how they were allocated.','Replay a delay',()=>launch(3)],
+ ['#arrive','When did the bank record arrive?','The bank record is missing. Select Show arrival to see whether the ₹41,172.76 gap closes.','Show arrival',()=>move(Number($('clock').value)+1)],
+ ['#moment .figures','The gap is now ₹0','The bank entry is now visible. The settlement matches without moving money. Return to the latest records for a full investigation.','Latest batch',async()=>{
    await run({data:request.data})
    if(!request.cutoff)go('overview')
  }],
- ['#runAgent','Verify all 80 settlements','Run investigation checks the batch again and tests possible duplicate corrections on separate copies. No source records change.','Run investigation',()=>investigateBatch()],
+ ['#runAgent','Verify all 80 settlements','Select Run investigation. Ariadne verifies the batch and tests duplicate removals on copies.','Run investigation',()=>investigateBatch()],
  ['#agentNext','Review a proposed action','Inspect the evidence before deciding.','Review next',()=>$('agentNext').onclick()],
- ['.decision','You decide what happens','Approve a plan, mark it for escalation or leave it pending. Decisions stay in this browser. Nothing is sent. Continue to see the report.','See report',()=>go('overview')],
- ['#openReport','Share the exceptions','View report lists open cases, amounts and next steps. Print or save a PDF, or download JSON. Use Guide on any page to revisit the steps.','View report',()=>showReport()]
+ ['.decision','You decide what happens','Inspect the checks. You can approve or escalate a plan later. Continue without recording a decision.','See report',()=>go('overview')],
+ ['#openReport','Share the exceptions','Select View report for amounts and next steps. Save a PDF or download JSON. Guide is available on every tab.','View report',()=>showReport()]
 ]
 function pageSteps(){
  const steps={
@@ -1566,7 +1606,7 @@ function pageSteps(){
    [review?'#openReport':running?'#controller':$('runAgent')?'#runAgent':'#controller','Investigate and export',review?'View report opens a printable list of all exceptions. Use Review next to record a decision.':'Run investigation at the latest cutoff to verify records, test possible duplicates and prepare a printable report.'],
    ['#review','Explore the exceptions','Review cases opens the queue. Select a square for one settlement or an exception category to filter the list.']],
   cases:[['#filter','Narrow the queue','Filter by exception or search for a settlement or reference. Matrix switches between a list and cards.'],
-   ['#case','Trace one settlement','Select a case, then inspect the bank gap and compare the fee and refund amounts against approvals.'],
+   ['#case .trace','Trace one settlement','Select a case, then inspect the bank gap and compare the fee and refund amounts against approvals.'],
    ['.decision','Record a decision','Approve a proposed plan or mark it for escalation. The financial exception stays open.'],
    ['#ask','Ask a question','Try “How does this add up?” Press Ask to see the calculation. Gemini is optional in the Python edition.'],
    ['#case .scroll:last-child','Check the source','Compare the event time with the time each record became visible. Hover over an amount in the calculation to trace its rows.']],
@@ -1586,8 +1626,10 @@ function endTour(){
  tourIndex=-1
  tourBusy=false
  $('coach').hidden=true
- document.querySelector('.tourFocus')?.classList.remove('tourFocus')
+ clearSpot()
  document.body.classList.remove('guiding')
+ shortPath=false
+ if($('coach').contains(document.activeElement))$('guideMenu').focus({preventScroll:true})
 }
 async function startTour(){
  if(!sampleMode)return
@@ -1602,21 +1644,130 @@ async function startTour(){
  activeSteps=tourSteps
  guideStep(0)
 }
-function placeCoach(target){
- const top=document.querySelector('header').getBoundingClientRect().height+16
- const room=innerHeight-$('coach').offsetHeight-top-42
- const y=target.getBoundingClientRect()
- if(y.top<top||y.bottom>top+room)window.scrollBy(0,y.top-top-Math.max(0,(room-y.height)/2))
+// Keep the control live in its original DOM. The hole also passes pointer events.
+let guideFrame=0, guideObserver, focusArea, shortPath=false
+function clearSpot(){
+ cancelAnimationFrame(guideFrame)
+ guideFrame=0
+ guideObserver?.disconnect()
+ focusArea=null
+ $('veil').hidden=$('spot').hidden=$('pointer').hidden=true
+ document.querySelectorAll('.tourFocus,.refundOnly').forEach(el=>{
+  el.classList.remove('tourFocus','refundOnly')
+  el.removeAttribute('aria-describedby')
+ })
 }
+function followSpot(){
+ if(!focusArea||guideFrame)return
+ guideFrame=requestAnimationFrame(()=>{
+  guideFrame=0
+  if(!focusArea)return
+  if(!focusArea.isConnected||!focusArea.getClientRects().length){
+   if(!tourBusy)endTour()
+   return
+  }
+  placeCoach(false)
+ })
+}
+function spotlight(target,full,i){
+ let area=target
+ // Include nearby evidence where it helps explain the action.
+ if(full){
+  const group={0:'.hero>div:first-child',5:'#coverage .panel',7:'.map',8:'.time',10:'#controller>.row',11:'#controller>.row',13:'#controller>.row'}
+  if(group[i])area=document.querySelector(group[i])||target
+ }
+ focusArea=area
+ $('veil').hidden=$('spot').hidden=false
+ placeCoach(true)
+ if(typeof ResizeObserver!=='undefined'){
+  guideObserver??=new ResizeObserver(followSpot)
+  guideObserver.observe(area)
+  guideObserver.observe($('coach'))
+ }
+}
+function placeCoach(center){
+ const card=$('coach'),spot=$('spot'),pointer=$('pointer')
+ const active=document.querySelector('.tourFocus')
+ if(!active||!focusArea)return
+ const viewport=window.visualViewport
+ const width=Math.min(document.documentElement.clientWidth,viewport?.width||innerWidth)
+ const height=viewport?.height||innerHeight,base=viewport?.offsetTop||0
+ const w=card.offsetWidth,h=card.offsetHeight,edge=12,gap=24
+ const bound=(v,a,b)=>Math.max(a,Math.min(v,b))
+ const room=height-h-gap-2*edge
+ let box=focusArea.getBoundingClientRect()
+ const sideRoom=b=>Math.max(width-b.right,b.left)>w+gap+edge+8
+ if(box.height>room-16&&!sideRoom(box)&&active!==focusArea)box=active.getBoundingClientRect()
+ const side=sideRoom(box)
+ const maxHeight=side?height-2*edge:Math.max(44,room)
+ const bh=Math.min(box.height+16,maxHeight)
+ if(center){
+  const margin=Math.max(edge,(height-bh-(side?0:h+gap))/2)
+  const above=!side&&box.top-base>h+gap+edge+8&&box.bottom-base<height-20
+  const fits=box.top-base>edge+8&&box.bottom-base<height-edge-8&&(side||above||box.bottom-base<room)
+  if(!fits){
+   const shift=Math.round(box.top-base-8-margin)
+   window.scrollBy({top:shift,behavior:'instant'})
+   const after=(focusArea.getBoundingClientRect())
+   box=after.height>room-16&&!sideRoom(after)?active.getBoundingClientRect():after
+  }
+ }
+ const x=bound(box.left-8,8,width-8),r=bound(box.right+8,x+1,width-8)
+ const y=bound(box.top-8,base+8,base+height-8),b=bound(box.top-8+bh,y+1,base+height-8)
+ const cx=(x+r)/2,cy=(y+b)/2
+ const radius=Math.min(14,(r-x)/2,(b-y)/2)
+ const px=n=>Math.round(n)+'px'
+ Object.assign(spot.style,{left:px(x),top:px(y),width:px(r-x),height:px(b-y)})
+ const cut='M '+x+' '+(y+radius)+' Q '+x+' '+y+' '+(x+radius)+' '+y+
+  ' H '+(r-radius)+' Q '+r+' '+y+' '+r+' '+(y+radius)+' V '+(b-radius)+
+  ' Q '+r+' '+b+' '+(r-radius)+' '+b+' H '+(x+radius)+' Q '+x+' '+b+' '+x+' '+(b-radius)+' Z'
+ $('veil').style.clipPath='path(evenodd, "M 0 0 H '+innerWidth+' V '+innerHeight+' H 0 Z '+cut+'")'
+ let left,top,ax,ay
+ if(side){
+  const right=width-r>=x
+  left=right?r+gap:x-gap-w
+  top=bound(cy-h/2,base+edge,base+height-h-edge)
+  ax=right?left:left+w
+  ay=bound(cy,top+28,top+h-28)
+ }else{
+  const below=b+gap+h<=base+height-edge||y-base<h+gap+edge
+  left=bound(cx-w/2,edge,width-edge-w)
+  top=bound(below?b+gap:y-gap-h,base+edge,base+height-h-edge)
+  ax=bound(cx,left+28,left+w-28)
+  ay=below?top:top+h
+ }
+ Object.assign(card.style,{left:px(left),top:px(top)})
+ pointer.hidden=box.bottom<base||box.top>base+height
+ Object.assign(pointer.style,{left:px(ax),top:px(ay)})
+}
+window.addEventListener('scroll',followSpot,{passive:true,capture:true})
+function resizeSpot(){
+ if(!focusArea)return
+ cancelAnimationFrame(guideFrame)
+ guideFrame=requestAnimationFrame(()=>{guideFrame=0;placeCoach(true)})
+}
+window.addEventListener('resize',resizeSpot)
+window.visualViewport?.addEventListener('resize',resizeSpot)
+window.visualViewport?.addEventListener('scroll',followSpot)
 function guideStep(i){
- document.querySelector('.tourFocus')?.classList.remove('tourFocus')
+ clearSpot()
  tourIndex=i
  const [selector,title,body,label]=activeSteps===tourSteps&&i===10&&review?
   ['#controller','Batch verified','This batch already has a verified investigation. Continue to inspect the proposed actions.','See plans']:activeSteps[i]
+ if(activeSteps===tourSteps&&i===6){
+  const items=[...$('list').querySelectorAll('.item')]
+  const target=items.find(el=>el.dataset.settlement===sampleIds[2])
+  if(target){
+   target.classList.add('guideCredit')
+   const list=$('list')
+   list.scrollTop+=target.getBoundingClientRect().top-list.getBoundingClientRect().top-(list.clientHeight-target.offsetHeight)/2
+  }
+ }
  const target=document.querySelector(selector)
  if(!target||!target.getClientRects().length)return endTour()
  const full=activeSteps===tourSteps
  if(full&&i===2){
+  target.classList.add('refundOnly')
   const evidence=state.rows.find(r=>r.settlement===selected).evidence
   target.querySelectorAll('tbody tr').forEach((tr,n)=>tr.classList.toggle('tourRecord',matches(evidence[n],'refund')))
  }
@@ -1625,6 +1776,9 @@ function guideStep(i){
   if(!field.value)field.value=promptText
  }
  $('coach').hidden=false
+ $('coach').scrollTop=0
+ $('shortTour').hidden=!full||i!==0
+ $('tourProgress').firstElementChild.style.width=100*(shortPath?i-9:i+1)/(shortPath?4:activeSteps.length)+'%'
  document.body.classList.add('guiding')
  const [chapter,start,stop]=!full?[(headings[page]||'Home').toUpperCase(),0,activeSteps.length]:
   i<5?['REFUND CHECK',0,5]:i<10?['TRACE EVIDENCE',5,10]:['BATCH REPORT',10,14]
@@ -1642,7 +1796,8 @@ function guideStep(i){
  $('stepNext').textContent=label||((i===activeSteps.length-1)?'Done':'Next →')
  $('skipTour').textContent='Skip tour'
  target.classList.add('tourFocus')
- placeCoach(target)
+ target.setAttribute('aria-describedby','tipTitle tipBody')
+ spotlight(target,full,i)
  const focus=target.matches('button')?target:full&&i===3?target.querySelector('input'):$('tipTitle')
  focus.focus({preventScroll:true})
  if(full&&i===0)try{localStorage.setItem(seenKey,'seen')}catch{}
@@ -1681,6 +1836,7 @@ function advanceTour(){
 $('stepNext').onclick=advanceTour
 $('stepBack').onclick=()=>{
  if(tourIndex<=0)return
+ if(shortPath&&tourIndex===10){shortPath=false;return tourTransition(0,()=>go('story'))}
  const back={
   1:()=>go('story'),5:()=>go('cases'),6:()=>go('overview'),
   7:()=>go('cases'),8:()=>go('connections'),9:()=>launch(3),
@@ -1688,6 +1844,11 @@ $('stepBack').onclick=()=>{
   11:()=>go('overview'),12:()=>go('overview'),13:()=>go('cases')
  }
  return tourTransition(tourIndex-1,activeSteps===tourSteps?back[tourIndex]:null)
+}
+$('shortTour').onclick=()=>{
+ if(tourIndex!==0||tourBusy)return
+ shortPath=true
+ tourTransition(10,()=>go('overview'))
 }
 $('restartTour').onclick=startTour
 $('skipTour').onclick=endTour
@@ -1719,8 +1880,13 @@ document.addEventListener('click',e=>{
  if(tourIndex<0||e.target.closest('#coach,#startTour,#restartTour'))return
  if(activeSteps===tourSteps){
   if(tourIndex===3&&e.target.closest('#ask,.assist,.prompts'))return
-  if(tourIndex===7&&e.target.closest('[data-branch]'))return
-  if([0,1,5,8,10,11,13].includes(tourIndex)&&e.target.closest(activeSteps[tourIndex][0])){
+  if(tourIndex===7&&e.target.closest('[data-branch]')){
+   const button=e.target.closest('[data-branch]')
+   $('tipBody').textContent=button.querySelector('b').textContent+' belongs to '+linkedGroups(state.rows)[cluster][Number(button.dataset.branch)].r.settlement+'. A shared bank reference alone cannot prove a duplicate.'
+   return
+  }
+  if(tourIndex===12&&e.target.closest('.decision summary'))return
+  if([0,1,5,6,8,10,11,13].includes(tourIndex)&&e.target.closest(activeSteps[tourIndex][0])){
    e.preventDefault()
    e.stopPropagation()
    if(!tourBusy)advanceTour()
@@ -1729,10 +1895,20 @@ document.addEventListener('click',e=>{
  }
  if(e.target.closest('button,summary,select,input'))endTour()
 },true)
-document.addEventListener('keydown',e=>{if(e.key==='Escape')endTour()})
-window.addEventListener('resize',()=>{
- const el=document.querySelector('.tourFocus')
- if(el)placeCoach(el)
+$('veil').onclick=endTour
+document.addEventListener('keydown',e=>{
+ if(tourIndex<0)return
+ if(e.key==='Escape')return endTour()
+ if(e.key!=='Tab')return
+ const target=document.querySelector('.tourFocus')
+ const controls='button,input,select,summary,[tabindex="0"]'
+ const choices=[target,...target?.querySelectorAll(controls)||[],...$('coach').querySelectorAll('button')]
+  .filter(el=>el?.matches(controls)&&!el.disabled&&el.getClientRects().length)
+ if(!choices.length)return
+ const pos=choices.indexOf(document.activeElement)
+ const next=pos<0?(e.shiftKey?choices.length-1:0):(pos+(e.shiftKey?-1:1)+choices.length)%choices.length
+ e.preventDefault()
+ choices[next].focus({preventScroll:true})
 })
 
 // Read-only batch controller. State belongs to one exact input and one policy version.

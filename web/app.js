@@ -103,7 +103,7 @@ function renderList(){
    const tone=!r.issues.length?'clear':r.gap?'gap':'flag'
    const caption=filter==='risk'?'Anomaly rank':key?key+' variance':!r.issues.length?'Bank credit':'Bank gap'
    const amount=value||money(!r.issues.length?r.credited:r.gap)
-   return `<button class="item ${tone} ${r.settlement===selected?'active':''}" data-index="${i}" aria-pressed="${r.settlement===selected}">
+   return `<button class="item ${tone} ${r.settlement===selected?'active':''}" data-index="${i}" data-settlement="${esc(r.settlement)}" aria-pressed="${r.settlement===selected}">
     <span class="cardStatus">${label}</span><strong>${amount}</strong><small>${caption}</small>
     <span class="cardMeta">${date(r.evidence[0].occurred)} IST <b aria-hidden="true">↗</b></span></button>`
   }

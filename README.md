@@ -25,7 +25,7 @@ Choose **Investigate batch → Run investigation**. Ariadne verifies the settlem
 
 ## Follow the evidence
 
-First visit? The sample tour opens automatically. Follow the highlighted controls through three chapters, from a refund discrepancy to the full batch report. Skip at any time. Select **Guide** (the question mark on mobile) for a short walkthrough of the current tab, import and export help, or a fresh sample tour. Page guides work on imported batches too.
+First visit? The sample tour opens automatically. Follow the highlighted controls through three chapters, from a refund discrepancy to the full batch report. Choose **Batch only** for the four steps from verification to report, or **Skip tour** to explore freely. Select **Guide** (the question mark on mobile) for a short walkthrough of the current tab, import and export help, or a fresh sample tour. Page guides work on imported batches too.
 
 For a self-guided review, try these steps.
 

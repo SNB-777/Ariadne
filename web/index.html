@@ -64,10 +64,14 @@
 </div>
 <footer><span id="processing">Local processing · Amounts in INR · No money movement</span><span id="mode"></span></footer>
 </div></main>
+<div id="veil" hidden aria-hidden="true"></div>
+<div id="spot" hidden aria-hidden="true"></div>
+<div id="pointer" hidden aria-hidden="true"></div>
 <section id="coach" hidden aria-label="Guided investigation">
+  <div id="tourProgress" aria-hidden="true"><i></i></div>
   <div class="bar"><b id="stepCount"></b><span class="spacer"></span><button id="skipTour">Skip tour</button></div>
   <div aria-live="polite"><h2 id="tipTitle" tabindex="-1"></h2><p id="tipBody"></p></div>
-  <div class="bar"><button id="stepBack">Back</button><span class="spacer"></span><button id="stepNext" class="primary">Next →</button></div>
+  <div class="bar"><button id="stepBack">← Back</button><button id="shortTour" hidden>Batch only</button><span class="spacer"></span><button id="stepNext" class="primary">Next →</button></div>
 </section>
 <section id="statement" aria-labelledby="reportTitle" hidden></section>
 <dialog aria-labelledby="dialogTitle"><button id="close">Close</button><div id="message"></div></dialog>

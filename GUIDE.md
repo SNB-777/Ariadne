@@ -4,6 +4,8 @@
 
 The automatic sample tour has three chapters. **Refund check** compares the two source records and lets you edit a suggested question. **Trace evidence** opens the matrix, connections and a late bank credit. **Batch report** verifies the latest records and opens a printable report. The walkthrough never approves a decision, imports files or enables Gemini automatically.
 
+Click the highlighted controls directly or use the guide buttons. Choose **Batch only** on the first step to jump straight to verification and reporting.
+
 Choose **Skip tour** or press Escape to leave. Return using **Guide → Full sample tour** on the sample, or **Guide → Guide me on this page** for the current tab. On a small screen select the question mark. The first-visit flag is stored in this browser. If storage is blocked, a reload can show the tour again. For imported records, use the page guides to keep your batch in place.
 
 ## Data contract
