@@ -1,18 +1,28 @@
-# Ariadne · Five-minute walkthrough
+# Ariadne · Follow the demo
 
-Use the synthetic sample. Keep the browser at a readable zoom. For the anomaly plot, run the Python edition. The standalone edition uses browser checks only.
+[Read the full transcript](TRANSCRIPT.md) · [Open the Python workspace](https://ariadne-settlements.onrender.com/) · [View the source files](fixtures/)
 
-| Time | On screen | Point to make |
-| --- | --- | --- |
-| 0:00–0:40 | Hidden refund → Review refund | “The gateway and bank agree on ₹37,370.49. Why is this still in review?” Show the merchant target of ₹2,000 beside the recorded ₹1,500. This difference warrants investigation. It cannot prove the customer was underpaid. |
-| 0:40–1:15 | Select the refund comparison and inspect highlighted source rows | Show where the figures come from. Nine of the 16 cases requiring review have a zero bank gap. The 80% match rate describes this batch only. |
-| 1:15–2:00 | Replay → Replay late credit → Show arrival | Pause at the missing bank record. The bank column says Awaiting. Advance one observation to see ₹41,172.76 arrive. The same settlement now matches. No cash was recovered by clicking. |
-| 2:00–2:45 | Latest → Connections, then Ariadne → Duplicate entry → Preview correction | Follow the shared reference to its peer. Explain why a shared reference alone cannot authorize a deletion. In SET-8131 preview excluding the repeated payment. Matches rise from 64 to 65. Verify, then exit preview. |
-| 2:45–3:35 | Batch → Commands → Anomaly plot in Python, then ask “Which references repeat?” | Isolation Forest ranks unusual fee and refund shares. Text retrieval chooses a check. Neither decides a monetary amount. Show the rule result and evidence. Only demonstrate Gemini if configured and tested. |
-| 3:35–4:30 | Open the README evaluation table and evaluation.json | Distinguish the 120-case challenge from the 80-case demo. Compare 38 detections against 24. Show a false alarm and a miss. Explain what information was missing. |
-| 4:30–5:00 | Batch → Verify batch and Batch → Export evidence | Show the verification scope and saved evidence. Close with the limitation that the app cannot authenticate an upstream file or infer a missing approval. |
+The 3:53 video uses three synthetic datasets. The shop example demonstrates a single settlement. The built-in batch shows the review workflow. A separate labelled batch measures accuracy.
+
+| Time | Scene | Reproduce or inspect |
+|---|---|---|
+| 0:00 | A customer reports ₹500 extra | Compare two approvals totalling ₹3,000 with two recorded refunds of ₹1,500. |
+| 0:24 | Why the totals hide the error | [Survey source and context](TRANSCRIPT.md#source-notes) |
+| 0:57 | Check the two refund references | Skip the guided tour. Under **Batch → Razorpay JSON**, [import all three files](GUIDE.md#reproduce-a-hidden-refund-error). Run the investigation and open **View report**. Compare the two rows under **Refunds by reference**. |
+| 1:35 | Review 528 records | Choose **Batch → Sample batch**. Run the investigation. Inspect the nine amber cases and preview a possible duplicate on a copy. Exit the preview before exporting the original report. |
+| 2:13 | How Ariadne decides | [Follow the evidence through the system](#architecture) and [inspect the ranking comparison](ranking.json). |
+| 2:48 | Reproduce the missing evidence bug | On the sample overview choose **Try without merchant targets**. Zero settlements clear. Restore the targets and 64 clear again. [Read the regression test](test_review.py). |
+| 3:12 | Check the separate evaluation | Compare the [counts and errors](evaluation.json) with the [bank-gap baseline](README.md#what-the-checks-caught). |
+| 3:42 | Back to the shop | Check both refund references with the provider. The report alone cannot prove what either customer received. |
 
 ## Architecture
+
+![Ariadne routes source records through Python and SQLite. Isolation Forest prioritises reviews. In the missing-target experiment it tied the simple fee rule at six relevant cases in the first ten.](docs/architecture.jpg)
+
+Python reconciles integer paise and SQLite independently checks the evidence. Isolation Forest ranks cases. Optional Gemini routes questions to read-only checks. Only the rules can clear a settlement.
+
+<details>
+<summary>Trace the full data flow</summary>
 
 ```mermaid
 flowchart TD
@@ -35,6 +45,8 @@ flowchart TD
   N --> Q[Cleared cases or open exceptions]
   Q --> R[Reviewer decisions and report]
 ```
+
+</details>
 
 ## What broke
 

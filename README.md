@@ -2,15 +2,22 @@
 
 **Razorpay AI Buildathon 2026 · Track 04 · AI Finance Controller**
 
-**[Open the live workspace](https://ariadne-settlements.onrender.com/)** · [Instant browser demo](https://snb-777.github.io/Ariadne/) · [Architecture and walkthrough](DEMO.md#architecture) · [Import guide](GUIDE.md)
+**[Open Ariadne](https://ariadne-settlements.onrender.com/)** · [Instant browser demo](https://snb-777.github.io/Ariadne/) · [Video transcript](TRANSCRIPT.md) · [Architecture](DEMO.md#architecture) · [Run locally](#run-locally)
 
-**The bank agrees with the gateway. Why is ₹500 still under review?**
+## The bank gap is ₹0. Two refunds are wrong.
 
-![The bank and gateway agree on ₹37,370.49. A separate refund target exceeds the recorded refund by ₹500.](docs/refund.svg)
+A shop approved ₹2,000 for one customer and ₹1,000 for another. The settlement report lists ₹1,500 for each. Both totals are ₹3,000. A bank check passes.
 
-A finance team can reconcile every rupee deposited and still miss a refund discrepancy. In this example the gateway deducted exactly what it recorded. Only the merchant’s own refund target reveals the difference. Ariadne keeps that settlement open and shows the reviewer both source rows.
+Ariadne compares each refund with the shop’s approval by reference. It flags **₹500 short on one record and ₹500 over on the other**, then gives the reviewer the references to check before issuing another refund. [Reproduce this case with three files](GUIDE.md#reproduce-a-hidden-refund-error).
 
-The hosted Python service may take a minute to wake up. The instant demo runs in the browser with rule-based checks. Both start with synthetic records. No account or API key is required.
+| Synthetic run | Result | What needs attention |
+|---|---|---|
+| [Demo](#investigate-a-batch-in-one-minute) · 528 records | 64 of 80 settlements matched (80%) | 9 of the 16 open settlements had no bank gap |
+| [Separate evaluation](#what-the-checks-caught) · 721 records | 110 of 120 classified correctly (91.7%) | 38 of 42 problems found, 4 missed, 6 false alarms |
+
+**Try it without an account.** The Python service can take a minute to wake up. The instant demo runs the rules in your browser. Both start with synthetic data. No live Razorpay account is connected and no money moves.
+
+[Follow the 3:53 walkthrough](DEMO.md) · [See what broke](DEMO.md#what-broke) · [Inspect the evaluation](evaluation.json) · [Import guide](GUIDE.md)
 
 ## Investigate a batch in one minute
 
@@ -24,6 +31,10 @@ Choose **Investigate batch → Run investigation**. Ariadne verifies the settlem
 | Approve a plan, then rerun the same batch in this browser | The decision returns. The discrepancy remains open until the evidence changes. |
 
 ## Follow the evidence
+
+The built-in sample opens on a different example with one refund discrepancy. The bank and gateway agree on ₹37,370.49.
+
+![The merchant expected a ₹2,000 refund and the gateway recorded ₹1,500.](docs/refund.svg)
 
 First visit? The sample tour opens automatically. Follow the highlighted controls through three chapters, from a refund discrepancy to the full batch report. Choose **Batch only** for the four steps from verification to report, or **Skip tour** to explore freely. Select **Guide** (the question mark on mobile) for a short walkthrough of the current tab, import and export help, or a fresh sample tour. Page guides work on imported batches too.
 
